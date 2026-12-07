@@ -6,7 +6,7 @@ import { ROLES } from '../../../constants/roles.js';
 import { getOrdenesCompra } from '../services/orden-compra.service.js';
 import '../styles/compras.css';
 
-const cargarOrdenes = async () => ({ data: await getOrdenesCompra() });
+const cargarOrdenes = () => getOrdenesCompra();
 
 export const OrdenesCompraPage = () => {
   const { usuario } = useAuth();
