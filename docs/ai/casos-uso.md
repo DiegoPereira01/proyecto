@@ -1,7 +1,7 @@
 # CADEFAR — Casos de Uso del Sistema
 
 > Este archivo contiene los casos de uso completos del sistema CADEFAR.
-> El catálogo contiene 42 casos de uso, numerados consecutivamente desde CU01 hasta CU42. CU42 corresponde al módulo Bitácora, implementado en backend; su puesta en funcionamiento requiere la migración y aceptación del entorno.
+> El catálogo incluye CU01–CU42 y CU50. CU42 corresponde al módulo Bitácora; CU50 especifica la gestión de órdenes de compra.
 >
 > Forma parte de la documentación ubicada en:
 >
@@ -1107,5 +1107,59 @@ Registrar un evento no es un objetivo manual del actor: es un comportamiento aut
 | CU28, CU30, CU31 y CU32 | Registro y confirmación de venta, anulación, registro y revisión de recetas implementados con auditoría transaccional | RF49 |
 
 Los procesos de autenticación, administración, catálogo, compras, ajustes, retiros, ventas y recetas indicados están integrados con Bitácora. CU38/CU39/CU41 y sus estadísticas/exportaciones también incorporan sus eventos, con la política propia de lecturas y descargas. Los éxitos de CU04/CU05 y CU42 se auditan como consultas sensibles; los éxitos rutinarios del catálogo/inventario y `/auth/me` se excluyen. Sus rechazos y errores relevantes recibidos por el backend conservan captura transversal.
+
+| Procesos relacionados | Auditoría de backend | Requerimientos |
+|---|---|---|
+| CU50 y CU25/CU27 vinculados | Creación, modificación, aprobación, recepción, cierre, anulación y recálculo de órdenes; la recepción y su compra se confirman atómicamente | RF49, RF54, RI17 |
+
+---
+
+# 15. Órdenes de compra
+
+## CU50. Gestionar orden de compra
+
+**Actores:**
+
+Regente; Administrador. Ambos pueden consultar. El Regente crea y modifica borradores. El Administrador aprueba, registra recepciones mediante CU25, cierra o anula órdenes.
+
+**Objetivo:**
+
+Preparar y dar seguimiento a pedidos a proveedores o laboratorios, manteniendo trazabilidad entre lo solicitado y las compras efectivamente recibidas.
+
+**Condiciones principales:**
+
+- El proveedor y los medicamentos deben existir y estar activos; todos los medicamentos de la orden deben pertenecer al proveedor seleccionado.
+- Una orden debe contener al menos un detalle, sin repetir medicamento.
+- Solo se pueden modificar borradores. Aprobar requiere una orden válida en estado `BORRADOR`.
+- Solo se reciben órdenes `APROBADA`. Cada detalle de compra debe referenciar la línea correcta y no superar su cantidad pendiente.
+- Registrar una orden o un borrador no crea existencias, no registra movimientos y no reserva stock. Los efectos de inventario se realizan exclusivamente mediante CU25.
+- Cerrar manualmente requiere motivo y una orden aprobada que aún tenga cantidad pendiente. Una recepción completa la cierra automáticamente.
+- Anular requiere motivo y que no existan compras vinculadas vigentes. Se conserva la orden y su historial.
+
+**Flujo principal:**
+
+1. El Regente selecciona un proveedor y medicamentos activos asociados.
+2. El sistema muestra por medicamento el stock vendible, stock mínimo y sugerencia calculada según RN137. El Regente puede ajustar la cantidad pedida.
+3. El Regente guarda la orden como `BORRADOR`; no se altera inventario.
+4. El Administrador revisa y aprueba el borrador, que pasa a `APROBADA`.
+5. El Administrador registra una recepción desde la orden. El sistema crea una compra CU25 y relaciona cada detalle recibido con su línea de orden en la misma transacción.
+6. El sistema calcula cantidades recibidas y pendientes desde compras vinculadas no anuladas. Una recepción parcial mantiene `APROBADA`; al completar todas las líneas, cierra automáticamente.
+7. El Administrador y el Regente consultan estado, líneas, cantidades y compras vinculadas.
+
+**Flujos alternativos y errores:**
+
+- El Administrador puede cerrar manualmente una orden aprobada con pendiente, indicando el motivo.
+- El Administrador puede anular una orden sin compras vigentes, indicando el motivo.
+- Una recepción superior al pendiente, con medicamento o línea ajenos a la orden, se rechaza íntegramente.
+- Si se anula una compra vinculada a un cierre automático y vuelve a existir pendiente, la orden retorna a `APROBADA`. Una orden cerrada manualmente no se reabre.
+- Los cambios de estado concurrentes o los errores de auditoría revierten la operación y sus efectos asociados.
+
+**Resultado:**
+
+La orden y sus líneas permanecen consultables. Solo las compras CU25 modifican existencias y movimientos; las referencias de orden permiten calcular lo recibido y conservar trazabilidad.
+
+**Reglas y requerimientos relacionados:**
+
+RN134–RN137, RF20–RF22, RF54, RI06, RI17, RN33–RN43, RN71–RN80 y RN103.
 
 CU23 registra el resultado sin cambios según RF49/RN129, sin crear un movimiento, un historial detallado de conteos ni alterar las precondiciones y valoración actuales. No guarda la observación ni el conteo de esa conciliación. La bitácora complementa, pero no sustituye, CU24/CU40 ni el historial de compras y ventas.

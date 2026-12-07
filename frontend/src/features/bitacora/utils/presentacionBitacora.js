@@ -50,6 +50,13 @@ export const TIPOS_EVENTO_BITACORA = Object.freeze({
   COMPOSICION_AGREGAR: 'Componente agregado', COMPOSICION_MODIFICAR: 'Componente modificado',
   COMPOSICION_RETIRAR: 'Componente retirado',
   COMPRA_REGISTRAR: 'Registro de compra', COMPRA_ANULAR: 'Anulación de compra',
+  ORDEN_COMPRA_CREAR: 'Creación de orden de compra',
+  ORDEN_COMPRA_MODIFICAR: 'Modificación de orden de compra',
+  ORDEN_COMPRA_APROBAR: 'Aprobación de orden de compra',
+  ORDEN_COMPRA_RECIBIR: 'Recepción de orden de compra',
+  ORDEN_COMPRA_CERRAR: 'Cierre de orden de compra',
+  ORDEN_COMPRA_ANULAR: 'Anulación de orden de compra',
+  ORDEN_COMPRA_RECALCULAR: 'Recálculo de orden tras anulación de compra',
   PAGO_COMPRA_INICIAR: 'Inicio de pago al laboratorio', PAGO_COMPRA_VERIFICAR: 'Verificación de pago al laboratorio',
   VENTA_REGISTRAR_PENDIENTE: 'Registro de venta pendiente', VENTA_CONFIRMAR: 'Confirmación de venta', VENTA_ANULAR: 'Anulación de venta',
   RECETAS_CONSULTAR: 'Consulta de recetas', RECETA_CONSULTAR: 'Consulta de receta',
@@ -69,7 +76,8 @@ export const MODULOS_BITACORA = Object.freeze({
 export const REGISTROS_BITACORA = Object.freeze({
   USUARIO: 'Usuario', PROVEEDOR_LABORATORIO: 'Proveedor / Laboratorio', PRINCIPIO_ACTIVO: 'Principio activo',
   MEDICAMENTO: 'Medicamento', COMPOSICION: 'Componente', COMPRA: 'Compra', DETALLE_COMPRA: 'Detalle de compra',
-  PAGO_COMPRA: 'Pago al laboratorio',
+  PAGO_COMPRA: 'Pago al laboratorio', ORDEN_COMPRA: 'Orden de compra',
+  DETALLE_ORDEN_COMPRA: 'Detalle de orden de compra',
   VENTA: 'Venta', DETALLE_VENTA: 'Detalle de venta', RECETA: 'Receta',
   EXISTENCIA: 'Existencia', MOVIMIENTO: 'Movimiento', BITACORA: 'Evento de Bitácora'
 });

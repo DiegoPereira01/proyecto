@@ -19,7 +19,7 @@ export const ComprasPage = () => {
   const { filtros, query, consulta, errorFiltros, onChange, onClear } = useConsultaAutomatica(getCompras, validarFiltrosCompra, normalizarFiltrosCompra);
   const proveedores = useConsulta(consultarProveedores, 'proveedores');
   return <div className="catalogo-page compras-page">
-    <header className="page-heading"><div><h2>Compras</h2><p>Consulta adquisiciones, existencias recibidas y operaciones anuladas.</p></div>{usuario?.idRol === ROLES.ADMINISTRADOR && <Link className="button button--primary" to="/compras/nueva">Registrar compra</Link>}</header>
+    <header className="page-heading"><div><h2>Compras</h2><p>Consulta adquisiciones, existencias recibidas y operaciones anuladas.</p></div><div className="compras-heading-actions"><Link className="button button--secondary" to="/ordenes-compra">Órdenes de compra</Link>{usuario?.idRol === ROLES.ADMINISTRADOR && <Link className="button button--primary" to="/compras/nueva">Registrar compra</Link>}</div></header>
     <section className="catalogo-panel" aria-label="Consulta de compras">
       <CompraFilters filtros={filtros} proveedores={proveedores} error={errorFiltros} onChange={onChange} onClear={onClear} />
       <div className="catalogo-toolbar"><div><h3>Resultados</h3><p role="status" aria-live="polite">{consulta.loading ? 'Consultando compras…' : consulta.error ? 'Consulta no disponible' : `${consulta.data?.length || 0} compras`}</p></div><button className="button button--secondary" type="button" onClick={consulta.retry} disabled={consulta.loading || Boolean(errorFiltros)}>Actualizar</button></div>

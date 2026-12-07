@@ -21,6 +21,9 @@ import { RetiroFormPage } from '../features/inventario/pages/RetiroFormPage.jsx'
 import { ComprasPage } from '../features/compras/pages/ComprasPage.jsx';
 import { CompraDetailPage } from '../features/compras/pages/CompraDetailPage.jsx';
 import { CompraFormPage } from '../features/compras/pages/CompraFormPage.jsx';
+import { OrdenesCompraPage } from '../features/compras/pages/OrdenesCompraPage.jsx';
+import { OrdenCompraDetailPage } from '../features/compras/pages/OrdenCompraDetailPage.jsx';
+import { OrdenCompraFormPage } from '../features/compras/pages/OrdenCompraFormPage.jsx';
 import { VentasPage } from '../features/ventas/pages/VentasPage.jsx';
 import { VentaDetailPage } from '../features/ventas/pages/VentaDetailPage.jsx';
 import { VentaFormPage } from '../features/ventas/pages/VentaFormPage.jsx';
@@ -98,6 +101,8 @@ export const router = createBrowserRouter([
               { path: '/inventario/movimientos', element: <MovimientosPage /> },
               { path: '/compras', element: <ComprasPage /> },
               { path: '/compras/:idCompra', element: <CompraDetailPage /> },
+              { path: '/ordenes-compra', element: <OrdenesCompraPage /> },
+              { path: '/ordenes-compra/:idOrdenCompra', element: <OrdenCompraDetailPage /> },
               { path: '/vencimientos', element: <InventarioPage vista="proximos" /> },
               { path: '/vencimientos/vencidos', element: <InventarioPage vista="vencidos" /> },
               { path: '/principios-activos', element: <PrincipiosActivosPage /> }
@@ -106,6 +111,8 @@ export const router = createBrowserRouter([
           {
             element: <RoleRoute allowedRoles={[ROLES.REGENTE]} />,
             children: [
+              { path: '/ordenes-compra/nueva', element: <OrdenCompraFormPage /> },
+              { path: '/ordenes-compra/:idOrdenCompra/editar', element: <OrdenCompraFormPage /> },
               { path: '/recetas', element: <VentasPage modo="revisarRecetas" /> },
               { path: '/ventas/:idVenta/recetas', element: <RecetasPage /> },
               { path: '/ventas/:idVenta/recetas/:idReceta', element: <RecetaDetailPage /> },
@@ -156,6 +163,7 @@ export const router = createBrowserRouter([
                 element: <UsuarioFormPage mode="create" />
               },
               { path: '/compras/nueva', element: <CompraFormPage /> },
+              { path: '/ordenes-compra/:idOrdenCompra/recepcion', element: <CompraFormPage /> },
               {
                 path: '/usuarios/:idUsuario/editar',
                 element: <UsuarioFormPage mode="edit" />

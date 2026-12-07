@@ -91,7 +91,10 @@ export const NAVIGATION_ITEMS = Object.freeze([
     children: [
       { key: 'registrar-compra', label: 'Registrar compra', path: '/compras/nueva', roles: [ROLES.ADMINISTRADOR] },
       { key: 'consultar-compras', label: 'Consultar compras', path: '/compras', roles: [ROLES.ADMINISTRADOR, ROLES.REGENTE] },
-      { key: 'anular-compra', label: 'Anular compra', path: '/compras', roles: [ROLES.ADMINISTRADOR] }
+      { key: 'anular-compra', label: 'Anular compra', path: '/compras', roles: [ROLES.ADMINISTRADOR] },
+      { key: 'consultar-ordenes', label: 'Órdenes de compra', path: '/ordenes-compra', roles: [ROLES.ADMINISTRADOR, ROLES.REGENTE] },
+      { key: 'crear-orden', label: 'Crear orden de compra', path: '/ordenes-compra/nueva', roles: [ROLES.REGENTE] },
+      { key: 'gestionar-ordenes', label: 'Aprobar, recibir o cerrar órdenes', path: '/ordenes-compra', matchPaths: ['/ordenes-compra/:idOrdenCompra', '/ordenes-compra/:idOrdenCompra/recepcion'], roles: [ROLES.ADMINISTRADOR] }
     ],
     available: true
   },
@@ -227,6 +230,11 @@ export const getPageTitle = (pathname) => {
   if (pathname.startsWith('/inventario/medicamentos/') && pathname.endsWith('/ajuste')) return 'Conciliar conteo físico';
   if (pathname === '/compras/nueva') return 'Registrar compra';
   if (pathname.startsWith('/compras/')) return 'Detalle de la compra';
+  if (pathname === '/ordenes-compra') return 'Órdenes de compra';
+  if (pathname === '/ordenes-compra/nueva') return 'Crear orden de compra';
+  if (pathname.endsWith('/recepcion')) return 'Registrar recepción';
+  if (pathname.endsWith('/editar')) return 'Editar orden de compra';
+  if (pathname.startsWith('/ordenes-compra/')) return 'Detalle de la orden';
   if (pathname === '/inventario/movimientos') return 'Movimientos de inventario';
   if (pathname === '/inventario/stock-bajo') return 'Stock bajo';
   if (pathname.startsWith('/inventario/medicamentos/')) return 'Existencias del medicamento';

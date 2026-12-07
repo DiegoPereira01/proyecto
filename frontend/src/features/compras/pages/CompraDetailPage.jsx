@@ -72,6 +72,7 @@ const CompraDetalle = ({ idCompra }) => {
           <dl className="catalogo-detail compra-detail">
             <div><dt>Fecha de adquisición</dt><dd>{fechaCivil(compra.fechaCompra)}</dd></div><div><dt>Fecha y hora de registro</dt><dd>{horaCivil(compra.fechaRegistro)}</dd></div>
             <div><dt>Proveedor / Laboratorio registrado</dt><dd>{nombreLaboratorioPago(compra.proveedorLaboratorio?.nombre, usuario.esPrueba) || `Proveedor #${compra.idProveedorLaboratorio}`}{compra.proveedorLaboratorio?.estado === false && <small>Actualmente inactivo</small>}</dd></div>
+            {compra.idOrdenCompra && <div><dt>Orden de compra</dt><dd><Link to={`/ordenes-compra/${compra.idOrdenCompra}`}>Ver orden #{compra.idOrdenCompra}</Link></dd></div>}
             <div><dt>Registrada por</dt><dd>{compra.usuarioRegistrador?.nombreUsuario || `Usuario #${compra.idUsuario}`}</dd></div>
             <div><dt>Clave de operación</dt><dd className="compra-clave">{compra.claveOperacion ?? 'Sin clave registrada'}</dd></div><div><dt>Total registrado</dt><dd className="compra-total">{costoDecimal(compra.total)}</dd></div>
           </dl>
@@ -83,7 +84,7 @@ const CompraDetalle = ({ idCompra }) => {
     </section>
     {compra && <section className="catalogo-panel" aria-label="Detalles de la compra"><div className="catalogo-toolbar"><div><h3>Existencias recibidas</h3><p>{compra.detalles.length} detalles registrados</p></div></div>
       <p className="catalogo-note">Cantidades, costos e importes corresponden a la compra registrada. Los datos y estados del catálogo son los actuales. Las fechas históricas se conservan sin conversión horaria.</p>
-      {compra.detalles.length ? <CompraDetallesTable detalles={compra.detalles} /> : <CatalogoState title="Sin detalles registrados" message="La consulta no contiene detalles para esta compra." />}
+      {compra.detalles.length ? <CompraDetallesTable detalles={compra.detalles} idOrdenCompra={compra.idOrdenCompra} /> : <CatalogoState title="Sin detalles registrados" message="La consulta no contiene detalles para esta compra." />}
     </section>}
     {compra && usuario.idRol === ROLES.ADMINISTRADOR && <>
       <CompraComprobante compra={compra} />

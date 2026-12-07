@@ -17,6 +17,12 @@ module.exports = (sequelize, DataTypes) => {
                 onDelete: 'RESTRICT',
                 onUpdate: 'RESTRICT'
             });
+            DetalleCompra.belongsTo(models.DetalleOrdenCompra, {
+                foreignKey: 'id_detalle_orden_compra',
+                as: 'detalleOrden',
+                onDelete: 'RESTRICT',
+                onUpdate: 'RESTRICT'
+            });
             DetalleCompra.hasMany(models.MovimientoInventario, {
                 foreignKey: 'id_detalle_compra',
                 as: 'movimientosInventario',
@@ -43,6 +49,11 @@ module.exports = (sequelize, DataTypes) => {
                 type: DataTypes.INTEGER,
                 allowNull: false,
                 references: { model: 'existencia_medicamento', key: 'id_existencia' }
+            },
+            id_detalle_orden_compra: {
+                type: DataTypes.INTEGER,
+                allowNull: true,
+                references: { model: 'detalle_orden_compra', key: 'id_detalle_orden_compra' }
             },
             cantidad: {
                 type: DataTypes.INTEGER,

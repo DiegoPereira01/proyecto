@@ -5,7 +5,7 @@ const { Compra, DetalleCompra, ExistenciaMedicamento, Medicamento,
 const { Op, fn, col } = Sequelize;
 
 const atributosCompra = [
-    'id_compra', 'id_usuario', 'id_proveedor_laboratorio', 'estado_operacion',
+    'id_compra', 'id_usuario', 'id_proveedor_laboratorio', 'id_orden_compra', 'estado_operacion',
     'clave_operacion', 'total', 'motivo_anulacion', 'id_usuario_anulador',
     [fn('DATE_FORMAT', col('Compra.fecha_compra'), '%Y-%m-%d'), 'fecha_compra'],
     [fn('DATE_FORMAT', col('Compra.fecha_registro'), '%Y-%m-%d %H:%i:%s'), 'fecha_registro'],
@@ -19,6 +19,10 @@ const relacionesCabecera = () => [
 ];
 
 export class compraRepository {
+    static async findOrderLink({ idCompra }) {
+        return Compra.findByPk(idCompra, { attributes: ['id_compra', 'id_orden_compra'] });
+    }
+
     static async findParaAnular({ idCompra, transaction }) {
         return Compra.findByPk(idCompra, { transaction, lock: transaction.LOCK.UPDATE });
     }
@@ -78,7 +82,7 @@ export class compraRepository {
             include: [...relacionesCabecera(), {
                 model: DetalleCompra, as: 'detallesCompra',
                 attributes: ['id_detalle_compra', 'id_compra', 'id_existencia',
-                    'cantidad', 'costo_unitario', 'subtotal'],
+                    'id_detalle_orden_compra', 'cantidad', 'costo_unitario', 'subtotal'],
                 include: [{
                     model: ExistenciaMedicamento, as: 'existencia',
                     attributes: ['id_existencia', 'id_medicamento', 'codigo_existencia',

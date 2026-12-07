@@ -1311,3 +1311,29 @@ Si el almacenamiento está caído, no puede garantizarse registrar el fallo en e
 Los errores técnicos deben conservar operación, categoría o código seguro, fecha/hora, resultado y contexto mínimo disponible según RI16, con referencias pertinentes y sin copiar el objeto de error completo. No se almacenan SQL, parámetros, stacks o respuestas externas sin filtrar que puedan revelar secretos.
 
 Las categorías de validación, credenciales, bloqueo y denegación no se etiquetan como errores técnicos del servidor por el solo hecho de producir una respuesta no exitosa. Los fallos de conexión y envío se distinguen de esos rechazos. El diagnóstico público conserva mensajes seguros; el detalle de auditoría solo está disponible para el Administrador conforme a RN126.
+
+## RN134. Órdenes de compra y responsabilidades
+
+Una orden pertenece a un único proveedor o laboratorio y contiene al menos un detalle de medicamento sin duplicados. Los medicamentos deben estar activos y pertenecer al proveedor seleccionado. El Regente crea y modifica únicamente borradores; el Administrador aprueba y administra su recepción, cierre y anulación. Una orden y sus detalles conservan el historial y no se eliminan físicamente.
+
+## RN135. Recepción vinculada a una orden
+
+Solo una orden aprobada admite recepciones. Cada detalle de compra debe identificar una línea de la misma orden y el mismo medicamento. La cantidad recibida no puede superar lo pendiente de esa línea. Las cantidades recibidas y pendientes se calculan a partir de detalles de compras vinculadas cuya compra continúa confirmada; no son cantidades modificables o saldos duplicados.
+
+Toda recepción se registra mediante CU25 dentro de la misma transacción que la compra, sus detalles, existencias, movimientos y auditoría. Una recepción parcial conserva la orden en `APROBADA`; completar todas las cantidades la cierra automáticamente. Crear, modificar o aprobar una orden no reserva ni modifica existencias.
+
+## RN136. Cierre, anulación y recálculo de órdenes
+
+El Administrador puede cerrar manualmente una orden aprobada con cantidades pendientes e indicando un motivo. La anulación requiere motivo y no admite compras vinculadas vigentes. Se conserva la orden y sus compras históricas.
+
+Si la anulación de una compra vinculada hace reaparecer cantidades pendientes, una orden cerrada automáticamente retorna a `APROBADA`. El recálculo y la anulación de la compra son atómicos. Una orden cerrada manualmente no se reabre automáticamente.
+
+## RN137. Sugerencia de cantidad para ordenar
+
+Para cada medicamento activo del proveedor, la cantidad sugerida se calcula como:
+
+```text
+max(0, stock mínimo - stock vendible)
+```
+
+El stock vendible excluye las unidades vencidas y es cero para un medicamento inactivo. La sugerencia es informativa: el Regente puede modificar la cantidad pedida. No reserva ni altera existencias, y no reemplaza la validación del backend al registrar una recepción.

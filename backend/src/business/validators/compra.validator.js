@@ -35,6 +35,7 @@ const costoSchema = z.string().transform((valor, contexto) => {
 const detalleBaseSchema = z.object({
     idMedicamento: enteroPositivoSchema,
     cantidad: enteroPositivoSchema,
+    idDetalleOrdenCompra: enteroPositivoSchema.optional(),
     costoUnitario: costoSchema
 });
 const detalleSchema = z.discriminatedUnion('precisionVencimiento', [
@@ -48,8 +49,18 @@ const detalleSchema = z.discriminatedUnion('precisionVencimiento', [
 const createSchema = z.object({
     claveOperacion: claveSchema,
     fechaCompra: fechaSchema,
+    idOrdenCompra: enteroPositivoSchema.optional(),
     detalles: z.array(detalleSchema).min(1)
-}).strict();
+}).strict().superRefine((data, contexto) => {
+    const vinculada = data.idOrdenCompra !== undefined;
+    data.detalles.forEach((detalle, index) => {
+        if (vinculada !== (detalle.idDetalleOrdenCompra !== undefined)) {
+            contexto.addIssue({ code: 'custom',
+                message: 'Cada detalle debe vincularse a una línea de orden, o ninguno si la compra es independiente',
+                path: ['detalles', index, 'idDetalleOrdenCompra'] });
+        }
+    });
+});
 const paramsSchema = z.object({ idCompra: idQuerySchema }).strict();
 const anularSchema = z.object({ motivo: z.string().trim().min(1).max(255) }).strict();
 const sinFiltrosSchema = z.object({}).strict();

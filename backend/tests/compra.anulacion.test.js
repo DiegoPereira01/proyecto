@@ -56,6 +56,7 @@ test('CU27: motivos, referencias e integridad con B1/A, sin MySQL', async t => {
         dentro(args); eventos.push('compra');
         return args.idCompra === pendiente.compra.id_compra ? pendiente.compra : null;
     });
+    t.mock.method(compraRepository, 'findOrderLink', async () => ({ id_orden_compra: null }));
     t.mock.method(compraRepository, 'findDetallesParaAnular', async args => {
         dentro(args); eventos.push('detalles'); return pendiente.detalles;
     });

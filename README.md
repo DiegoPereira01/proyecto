@@ -139,7 +139,7 @@ Para cargar todos los datos de demostración, después de configurar `SEED_USERS
 pnpm exec sequelize-cli db:seed:all
 ```
 
-Hay seeders para roles, usuarios, proveedores/laboratorios, principios activos, medicamentos, su composición y existencias, compras, ventas, recetas, detalles de compra y venta y movimientos de inventario. Incluyen un usuario administrador de demostración (`admin_demo`) cuya contraseña será la que definas en `SEED_USERS_PASSWORD`. Los seeders aportan datos de ejemplo: no acreditan por sí solos flujos funcionales ni normalizan históricos a los contratos vigentes.
+Hay seeders para roles, usuarios, proveedores/laboratorios, principios activos, medicamentos, su composición y existencias, compras, ventas, recetas, detalles de compra y venta, movimientos de inventario y órdenes de compra CU50 (un borrador y una orden aprobada). Incluyen un usuario administrador de demostración (`admin_demo`) cuya contraseña será la que definas en `SEED_USERS_PASSWORD`. Los seeders aportan datos de ejemplo: no acreditan por sí solos flujos funcionales ni normalizan históricos a los contratos vigentes.
 
 Para deshacer cambios cuando corresponda (si vas a revertir todo, deshaz primero los datos de los seeders):
 

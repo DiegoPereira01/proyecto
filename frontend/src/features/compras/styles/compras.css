@@ -1,6 +1,19 @@
 @import '../../../styles/catalogo.css';
 
 .compra-filters { display: grid; gap: 1rem; padding: 1.25rem; border-bottom: 1px solid var(--color-line); }
+.compras-heading-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.orden-table { min-width: 48rem; }
+.orden-estado--borrador { border-color: #d3d9e2; color: #435064; background: #f3f5f8; }
+.orden-estado--aprobada { border-color: #e9d6a5; color: #775312; background: #fff9eb; }
+.orden-estado--cerrada { border-color: #c8dec2; color: #3f653f; background: #f1f7ef; }
+.orden-estado--anulada { border-color: #ecc4bf; color: var(--color-danger); background: #fff0ed; }
+.orden-actions { flex-wrap: wrap; justify-content: flex-start; }
+.orden-motivo-form { margin: 0 1.25rem 1.25rem; padding: 1.25rem; border: 1px solid var(--color-line); border-radius: .4rem; }
+.orden-motivo-form textarea { width: 100%; padding: .8rem; font: inherit; color: var(--color-ink); border: 1px solid var(--color-line-strong); border-radius: .4rem; resize: vertical; }
+.orden-compras-vinculadas { display: grid; gap: .6rem; margin: 0; padding: 1.25rem; list-style: none; }
+.orden-compras-vinculadas li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; border-bottom: 1px solid var(--color-line); padding: .6rem 0; }
+.orden-compras-vinculadas span { color: var(--color-muted); font-size: .82rem; }
+.orden-table td small { display: block; margin-top: .25rem; color: var(--color-muted); font-size: .76rem; }
 .compra-filters__fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; }
 .compra-filters__clave { grid-column: span 2; }
 .compra-filters__actions { display: flex; justify-content: flex-end; gap: .6rem; }
@@ -102,6 +115,7 @@
 @media (max-width: 900px) { .compra-filters__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .compra-filters__clave { grid-column: span 1; } }
 @media (max-width: 620px) {
   .compra-filters__fields, .compra-anulacion dl { grid-template-columns: 1fr; }
+  .compras-heading-actions { width: 100%; }
   .compra-anulacion__motivo { grid-column: auto; }
   .compra-filters__actions { flex-direction: column; }
   .compra-linea__fields { grid-template-columns: 1fr; }

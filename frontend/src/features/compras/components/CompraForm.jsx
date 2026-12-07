@@ -6,11 +6,25 @@ import { costoDecimal, fechaCivil } from '../../../utils/presentacion.js';
 import { generarClaveCompra, prepararCompra } from '../utils/compraForm.js';
 import { CompraLinea } from './CompraLinea.jsx';
 
-const nuevaLinea = (key) => ({ key, idMedicamento: '', cantidad: '', costoUnitario: '', precisionVencimiento: 'DIA', fechaVencimiento: '' });
+const nuevaLinea = (key, detalle) => ({
+  key,
+  idMedicamento: detalle ? String(detalle.idMedicamento) : '',
+  idDetalleOrdenCompra: detalle?.idDetalleOrdenCompra,
+  cantidad: detalle ? String(detalle.cantidadPendiente) : '',
+  cantidadMaxima: detalle?.cantidadPendiente,
+  precisionVencimiento: 'DIA',
+  fechaVencimiento: ''
+});
 
-export const CompraForm = ({ medicamentos, proveedores, submitting, attempted, apiError, status, lookup, onLookup, onSubmit, onCancel }) => {
-  const [form, setForm] = useState(() => ({ claveOperacion: generarClaveCompra(), fechaCompra: '', detalles: [nuevaLinea(1)] }));
-  const nextKey = useRef(2);
+export const CompraForm = ({ medicamentos, proveedores, ordenCompra, submitting, attempted, apiError, status, lookup, onLookup, onSubmit, onCancel }) => {
+  const [form, setForm] = useState(() => ({
+    claveOperacion: generarClaveCompra(), fechaCompra: '',
+    detalles: ordenCompra
+      ? ordenCompra.detalles.filter(detalle => detalle.cantidadPendiente > 0)
+        .map((detalle, index) => nuevaLinea(index + 1, detalle))
+      : [nuevaLinea(1)]
+  }));
+  const nextKey = useRef(form.detalles.length + 1);
   const confirming = useRef(false);
   const [error, setError] = useState('');
   const [review, setReview] = useState(null);
@@ -28,6 +42,17 @@ export const CompraForm = ({ medicamentos, proveedores, submitting, attempted, a
     event.preventDefault(); if (blocked) return;
     try {
       const data = prepararCompra(form, medicamentos, proveedores);
+      if (ordenCompra) {
+        const recibidas = form.detalles.map((linea, index) => {
+          const cantidad = BigInt(data.detalles[index].cantidad);
+          if (cantidad > BigInt(linea.cantidadMaxima)) {
+            throw new Error(`Línea ${index + 1}: la cantidad supera las unidades pendientes de la orden.`);
+          }
+          return { ...data.detalles[index], idDetalleOrdenCompra: linea.idDetalleOrdenCompra };
+        });
+        data.idOrdenCompra = ordenCompra.idOrdenCompra;
+        data.detalles = recibidas;
+      }
       setForm({ ...form, claveOperacion: data.claveOperacion }); setReview(data); setError('');
     }
     catch (validation) { setError(validation.message); }
@@ -42,16 +67,16 @@ export const CompraForm = ({ medicamentos, proveedores, submitting, attempted, a
   return <>
     <form className="compra-form" onSubmit={revisar}>
       <fieldset disabled={blocked || Boolean(review)} className="compra-form__cabecera">
-        <legend>Datos de adquisición</legend>
+        <legend>{ordenCompra ? `Recepción de orden #${ordenCompra.idOrdenCompra}` : 'Datos de adquisición'}</legend>
         <div className="catalogo-form__grid">
           <div className="form-field"><label htmlFor="compra-fecha">Fecha de adquisición</label><input id="compra-fecha" type="date" min="1000-01-01" max="9999-12-31" value={form.fechaCompra} onChange={(e) => setForm({ ...form, fechaCompra: e.target.value })} required /><small className="form-field__help">No puede ser futura. El servidor verifica el día comercial de Bolivia.</small></div>
           <div className="form-field"><label htmlFor="compra-nueva-clave">Clave de operación</label><input id="compra-nueva-clave" maxLength={64} value={form.claveOperacion} readOnly={attempted} onChange={(e) => setForm({ ...form, claveOperacion: e.target.value })} required /><small className="form-field__help">Identifica esta recepción. Conserva la misma clave al reintentar; no se reutiliza aunque la compra se anule. Copia la clave si necesitas salir o recargar: el borrador se mantiene solo en esta pantalla.</small></div>
         </div>
         <p className="compra-form__proveedor"><strong>Proveedor / Laboratorio:</strong> {proveedor?.nombre || 'Se obtiene de los medicamentos seleccionados.'}</p>
       </fieldset>
-      <section aria-label="Líneas de recepción"><div className="compra-form__heading"><h3>Medicamentos recibidos</h3><p>Todos deben pertenecer al mismo proveedor activo. Puedes repetir un medicamento; cada línea se registrará por separado.</p></div>
-        {form.detalles.map((linea, index) => <CompraLinea key={linea.key} linea={linea} index={index} medicamentos={activos} proveedorId={proveedorId} disabled={blocked || Boolean(review)} canRemove={form.detalles.length > 1} onChange={(campo, value) => changeLinea(linea.key, campo, value)} onRemove={() => setForm({ ...form, detalles: form.detalles.filter((d) => d.key !== linea.key) })} />)}
-        <button className="button button--secondary" type="button" disabled={blocked || Boolean(review)} onClick={() => { const linea = nuevaLinea(nextKey.current++); setForm({ ...form, detalles: [...form.detalles, linea] }); }}>Agregar línea</button>
+      <section aria-label="Líneas de recepción"><div className="compra-form__heading"><h3>Medicamentos recibidos</h3><p>{ordenCompra ? 'Las cantidades se validan contra el pendiente de cada línea. La compra se vinculará a esta orden en la misma transacción.' : 'Todos deben pertenecer al mismo proveedor activo. Puedes repetir un medicamento; cada línea se registrará por separado.'}</p></div>
+        {form.detalles.map((linea, index) => <CompraLinea key={linea.key} linea={linea} index={index} medicamentos={activos} proveedorId={proveedorId} disabled={blocked || Boolean(review)} soloMedicamento={Boolean(ordenCompra)} cantidadMaxima={linea.cantidadMaxima} canRemove={form.detalles.length > 1} onChange={(campo, value) => changeLinea(linea.key, campo, value)} onRemove={() => setForm({ ...form, detalles: form.detalles.filter((d) => d.key !== linea.key) })} />)}
+        {!ordenCompra && <button className="button button--secondary" type="button" disabled={blocked || Boolean(review)} onClick={() => { const linea = nuevaLinea(nextKey.current++); setForm({ ...form, detalles: [...form.detalles, linea] }); }}>Agregar línea</button>}
       </section>
       <p className="compra-form__note">El sistema verificará los vencimientos al registrar, identificará las existencias y calculará los subtotales, el total y el costo promedio.</p>
       <fieldset className="compra-form__cabecera compra-pago-opcion" disabled={blocked || Boolean(review)}>

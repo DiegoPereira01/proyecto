@@ -31,6 +31,8 @@ const PERFILES = {
         unidadPrincipioActivo: texto(30), cantidadReferencia: decimal, unidadReferencia: texto(30) },
     COMPRA: { estadoOperacion: z.enum(['CONFIRMADA', 'ANULADA']), total: decimal,
         idProveedorLaboratorio: id, cantidadDetalles: entero },
+    ORDEN_COMPRA: { estado: z.enum(['BORRADOR', 'APROBADA', 'CERRADA', 'ANULADA']),
+        idProveedorLaboratorio: id, cantidadDetalles: entero, cantidadPendiente: z.string().regex(/^\d{1,20}$/) },
     PAGO_COMPRA: { idCompra: id, metodo: z.enum(['TARJETA', 'PAYPAL']), importe: decimal,
         moneda: texto(3), importePasarela: decimal, monedaPasarela: texto(3), procesador: z.literal('PRUEBA_LOCAL'),
         estado: z.enum(['PENDIENTE', 'PROCESANDO', 'CONFIRMADO', 'RECHAZADO']), referenciaExterna: texto(100).nullable() },

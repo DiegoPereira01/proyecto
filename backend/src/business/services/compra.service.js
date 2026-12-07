@@ -13,6 +13,8 @@ import { MOTIVOS_MOVIMIENTO, MOTIVOS_MOVIMIENTO_HISTORICOS } from '../../shared/
 import { bitacoraAuditoriaService } from './bitacora-auditoria.service.js';
 import { anotarErrorAuditoria } from '../../shared/utils/auditoria-error.js';
 import { snapshotCompra, referenciasAuditoriaAcotadas } from '../../shared/utils/auditoria-catalogo.js';
+import { ordenCompraRepository } from '../../data/repositories/orden-compra.repository.js';
+import { ordenCompraService } from './orden-compra.service.js';
 
 const MAXIMO_INT = 2147483647n;
 const validarImporte = (valor, nombre) => {
@@ -186,6 +188,7 @@ const toPublicCompra = (data) => ({
     idCompra: data.id_compra,
     idUsuario: data.id_usuario,
     idProveedorLaboratorio: data.id_proveedor_laboratorio,
+    idOrdenCompra: data.id_orden_compra,
     fechaCompra: data.fecha_compra,
     fechaRegistro: data.fecha_registro,
     estadoOperacion: data.estado_operacion,
@@ -208,6 +211,7 @@ const toPublicDetalle = (data) => {
     return {
         idDetalleCompra: data.id_detalle_compra,
         idCompra: data.id_compra,
+        idDetalleOrdenCompra: data.id_detalle_orden_compra,
         idExistencia: data.id_existencia,
         cantidad: data.cantidad,
         costoUnitario: decimal(data.costo_unitario, 6),
@@ -241,14 +245,30 @@ export class compraService {
 
     static async #anularCompra(idCompra, motivo, idUsuarioAutenticado, seguimiento) {
         try {
+            // Read the immutable link first so linked transactions lock order before purchase.
+            const vinculo = toPlain(await compraRepository.findOrderLink({ idCompra }));
             return await db.sequelize.transaction(async transaction => {
                 seguimiento.transaction = transaction;
+                let ordenVinculada = null;
+                let ordenAntes = null;
+                if (vinculo?.id_orden_compra !== null && vinculo?.id_orden_compra !== undefined) {
+                    ordenVinculada = toPlain(await ordenCompraRepository.findForUpdate({
+                        idOrdenCompra: vinculo.id_orden_compra, transaction
+                    }));
+                    if (!ordenVinculada) throw inconsistenciaAnulacion();
+                }
                 const registro = await compraRepository.findParaAnular({ idCompra, transaction });
                 if (!registro) throw anotarErrorAuditoria(new AppError('Compra no encontrada', 404), { causa: 'NO_ENCONTRADO' });
                 const compra = toPlain(registro);
+                if ((compra.id_orden_compra ?? null) !== (vinculo?.id_orden_compra ?? null)) {
+                    throw inconsistenciaAnulacion();
+                }
                 if (compra.estado_operacion === 'ANULADA') throw anotarErrorAuditoria(new AppError('La compra ya está anulada', 409), { causa: 'CONFLICTO' });
                 if (await pagoCompraRepository.findComprometido({ idCompra, transaction })) {
                     throw anotarErrorAuditoria(new AppError('No se puede anular una compra con pagos confirmados o pendientes de verificación. Se requiere conciliación financiera.', 409), { causa: 'CONFLICTO' });
+                }
+                if (ordenVinculada) {
+                    ordenAntes = await ordenCompraService.getOrdenById(vinculo.id_orden_compra, transaction);
                 }
                 if (compra.estado_operacion !== 'CONFIRMADA' || compra.fecha_anulacion !== null ||
                     compra.motivo_anulacion !== null || compra.id_usuario_anulador !== null) throw inconsistenciaAnulacion();
@@ -316,6 +336,11 @@ export class compraService {
                         cantidadMovimientos: idsReversiones.length, cantidadReferenciasOmitidas,
                         modoAnulacion: new Set(grupos.map(g => g.modo)).size > 1 ? 'MIXTO' : grupos[0].modo }
                 }, transaction);
+                if (ordenVinculada) {
+                    await ordenCompraService.recalcularPorAnulacionCompra({
+                        orden: ordenVinculada, ordenAntes, seguimiento, transaction
+                    });
+                }
                 return resultado;
             });
         } catch (error) {
@@ -365,6 +390,10 @@ export class compraService {
             }
             return await db.sequelize.transaction(async (transaction) => {
                 seguimiento.transaction = transaction;
+                const recepcion = data.idOrdenCompra === undefined ? null :
+                    await ordenCompraService.validarRecepcion({
+                        idOrdenCompra: data.idOrdenCompra, detalles: data.detalles, transaction
+                    });
                 const medicamentos = new Map();
                 const ids = [...new Set(lineas.map((linea) => linea.idMedicamento))].sort((a, b) => a - b);
                 for (const idMedicamento of ids) {
@@ -377,6 +406,9 @@ export class compraService {
                 const proveedores = new Set([...medicamentos.values()].map((m) => m.id_proveedor_laboratorio));
                 if (proveedores.size !== 1) throw anotarErrorAuditoria(new AppError('Todos los medicamentos deben pertenecer al mismo proveedor', 409), { causa: 'CONFLICTO' });
                 const [idProveedorLaboratorio] = proveedores;
+                if (recepcion && idProveedorLaboratorio !== recepcion.orden.id_proveedor_laboratorio) {
+                    throw anotarErrorAuditoria(new AppError('La compra debe pertenecer al proveedor de la orden', 409), { causa: 'CONFLICTO' });
+                }
                 const proveedor = await medicamentoRepository.findProveedorById({ idProveedorLaboratorio, transaction });
                 if (!proveedor) throw anotarErrorAuditoria(new AppError('Proveedor o laboratorio no encontrado', 404), { causa: 'NO_ENCONTRADO' });
                 if (!toPlain(proveedor).estado) throw anotarErrorAuditoria(new AppError('El proveedor o laboratorio está inactivo', 409), { causa: 'CONFLICTO' });
@@ -427,6 +459,7 @@ export class compraService {
 
                 const compra = await compraRepository.create({ transaction, data: {
                     id_usuario: idUsuarioAutenticado, id_proveedor_laboratorio: idProveedorLaboratorio,
+                    id_orden_compra: data.idOrdenCompra ?? null,
                     clave_operacion: data.claveOperacion, fecha_compra: data.fechaCompra,
                     fecha_registro: fechaHoraComercial, estado_operacion: 'CONFIRMADA', total: enteroADecimal(total, 2)
                 } });
@@ -450,7 +483,9 @@ export class compraService {
                 for (const linea of lineas) {
                     const grupo = grupos.get(linea.clave);
                     const detalle = await compraRepository.createDetalle({ transaction, data: {
-                        id_compra: compra.id_compra, id_existencia: grupo.idExistencia, cantidad: linea.cantidad,
+                        id_compra: compra.id_compra, id_existencia: grupo.idExistencia,
+                        id_detalle_orden_compra: linea.idDetalleOrdenCompra ?? null,
+                        cantidad: linea.cantidad,
                         costo_unitario: linea.costoUnitario, subtotal: linea.subtotal,
                         saldo_anterior: grupo.saldoAnterior, costo_promedio_anterior: grupo.promedioAnterior
                     } });
@@ -462,6 +497,11 @@ export class compraService {
                         motivo: MOTIVOS_MOVIMIENTO.COMPRA, observacion: null
                     } });
                     idsMovimientos.push(movimiento.id_movimiento);
+                }
+                if (recepcion) {
+                    await ordenCompraService.registrarRecepcion({
+                        recepcion, seguimiento, transaction, fechaHora: fechaHoraComercial
+                    });
                 }
                 // Leer la respuesta dentro de la transacción: si falla, rollback.
                 // La promesa gestionada no devuelve al Controller hasta el commit.

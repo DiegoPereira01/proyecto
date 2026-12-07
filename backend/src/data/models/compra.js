@@ -5,6 +5,12 @@ const { Model } = require('sequelize');
 module.exports = (sequelize, DataTypes) => {
     class Compra extends Model {
         static associate(models) {
+            Compra.belongsTo(models.OrdenCompra, {
+                foreignKey: 'id_orden_compra',
+                as: 'ordenCompra',
+                onDelete: 'RESTRICT',
+                onUpdate: 'RESTRICT'
+            });
             Compra.hasMany(models.PagoCompra, {
                 foreignKey: 'id_compra', as: 'pagosCompra', onDelete: 'RESTRICT', onUpdate: 'RESTRICT'
             });
@@ -52,6 +58,11 @@ module.exports = (sequelize, DataTypes) => {
                 type: DataTypes.INTEGER,
                 allowNull: false,
                 references: { model: 'proveedor_laboratorio', key: 'id_proveedor_laboratorio' }
+            },
+            id_orden_compra: {
+                type: DataTypes.INTEGER,
+                allowNull: true,
+                references: { model: 'orden_compra', key: 'id_orden_compra' }
             },
             fecha_compra: {
                 type: DataTypes.DATEONLY,

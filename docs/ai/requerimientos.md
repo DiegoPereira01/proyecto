@@ -336,6 +336,12 @@ El sistema debe permitir al Administrador consultar un evento por su identificad
 
 El sistema debe comprobar en el backend una sesión válida y rol Administrador para listado, filtros y detalle, conforme a los mecanismos actuales de autenticación y autorización por roles fijos. Regente y Vendedor generan eventos mediante sus operaciones, pero no pueden consultar la bitácora general. La restricción visual no sustituye la comprobación del backend. Relaciones: CU42; RN126 y RN127; RNF18/RNF19.
 
+## RF54. Gestionar órdenes de compra
+
+El sistema debe permitir preparar, consultar, aprobar, recibir, cerrar y anular órdenes de compra, conservando el historial y vinculando cada recepción con la compra que registra sus efectos sobre inventario.
+
+El Regente prepara y modifica borradores; el Administrador aprueba, registra recepciones mediante CU25 y puede cerrar o anular conforme a RN134–RN137. Las órdenes y borradores no reservan ni modifican existencias. La recepción parcial conserva la orden aprobada; la recepción completa la cierra automáticamente.
+
 ---
 
 # 2. Requerimientos de información
@@ -579,6 +585,22 @@ Conservar únicamente los datos pertinentes de cada evento:
 - Campos permitidos afectados y resumen mínimo sanitizado de cambios administrativos, cuando corresponda.
 
 No conservar contraseñas, hashes de contraseña, JWT, cookies, códigos ni HMAC de recuperación, secretos, cuerpos completos sin filtrado ni información personal innecesaria. Los datos ingresados no se consideran identidad autenticada. No se exige copiar el correo de recuperación para auditar su resultado. Relaciones: RF43–RF53; RN117–RN125, RN129–RN133 y RNF18–RNF22.
+
+## RI17. Órdenes de compra
+
+Registrar en la cabecera:
+
+- Proveedor o laboratorio.
+- Usuario Regente creador.
+- Estado e instantes de creación, aprobación, cierre o anulación.
+- Motivo de cierre manual o anulación, cuando corresponda.
+
+Registrar por cada detalle:
+
+- Medicamento.
+- Cantidad pedida.
+
+La cantidad recibida y la cantidad pendiente se calculan desde los detalles de compras vinculadas que continúan confirmadas; no se guardan como saldos editables. La compra conserva la referencia a su orden y cada detalle recibido a la línea correspondiente. No se crea una entidad Inventario ni se duplica el saldo de existencias.
 
 ---
 

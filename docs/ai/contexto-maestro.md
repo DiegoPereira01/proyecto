@@ -16,13 +16,13 @@
 
 Esta síntesis distingue el software existente de la evidencia de cada entrega. Los cierres fechados de las secciones siguientes son antecedentes; sus expresiones «pendiente», «sin frontend» o «solo LOCAL» no sustituyen este estado ni amplían su aceptación.
 
-- **Backend y frontend implementados:** autenticación/recuperación, usuarios, proveedores/laboratorios, principios activos, medicamentos/composición, inventario/vencimientos/ajustes/retiros, compras, ventas, recetas, reportes y bitácora. El catálogo funcional conserva 42 CU; la cobertura implementada no equivale a aceptación integral en producción.
+- **Backend y frontend implementados:** autenticación/recuperación, usuarios, proveedores/laboratorios, principios activos, medicamentos/composición, inventario/vencimientos/ajustes/retiros, compras y órdenes de compra, ventas, recetas, reportes y bitácora. El catálogo funcional incluye CU50; la cobertura implementada no equivale a aceptación integral en producción.
 - **Ventas y recetas:** `POST /api/ventas` recibe `claveOperacion` y `detalles`; registra venta pendiente y detalles sin recetas ni movimientos. Después, `POST /api/ventas/:idVenta/recetas` registra cada formulario y sus vínculos en otra transacción. La revisión del Regente y la confirmación del Vendedor son operaciones posteriores. RN57 describe esta separación; no existe alta atómica de venta y recetas entre peticiones.
 - **Interfaz Ventas/Recetas:** `/ventas` y su detalle para los tres roles, `/ventas/nueva` solo Vendedor; registro de receta para Regente/Vendedor; consulta sensible y revisión de recetas solo Regente. La anulación se ofrece al Administrador. Fuentes: `frontend/src/app/router.jsx` y features `ventas`/`recetas`; permisos definitivos en los routers backend.
 - **Reportes:** `/reportes/ventas` y `/reportes/compras` solo Administrador; `/reportes/perdidas` Administrador/Regente. Incluyen consultas paginadas, estadísticas DIA/MES/ANIO, gráficas y descargas CSV/XLSX/PDF. CU40 conserva su pantalla de Movimientos con exportación TABULAR. Contrato vigente y evidencia backend histórica: `contratos-reportes-react.md`; seguimiento de mejora visual: `fases.md` (Fases 1–3 completas, Fase 4 parcial por zoom nativo 200% pendiente según su cierre).
 - **Disponibilidad de descargas:** perfil LOCAL o Railway opt-in con guardas; `exportaciones-railway.md` documenta configuración, diagnósticos y límites. `app.js` ya expone Content-Disposition/Retry-After por CORS. No se verifica aquí habilitación, recursos ni funcionamiento del servidor desplegado.
 - **Seguridad:** JWT obligatorio con `idUsuario`, `idRol` y `versionCredenciales`; se contrasta cuenta activa y versión en servidor. Cookie HttpOnly, Secure y SameSite=None en producción, SameSite=Lax fuera de producción. CU08/CU09 invalidan credenciales previas; logout elimina la cookie, sin blacklist ni tabla de sesiones.
-- **Modelo persistente:** 16 modelos Sequelize: los 13 principales de §6/§8, más `RecuperacionPassword`, `LimiteRecuperacionIp` y `BitacoraAuditoria`. Estos últimos son persistencia de recuperación/auditoría, no tablas Inventario/Alerta/Reporte.
+- **Modelo persistente:** 18 modelos Sequelize, incluidos `OrdenCompra` y `DetalleOrdenCompra`, además de los 13 principales de §6/§8 y `RecuperacionPassword`, `LimiteRecuperacionIp` y `BitacoraAuditoria`. No se agregan tablas Inventario/Alerta/Reporte.
 
 La sincronización documental no ejecutó pruebas, migraciones ni conexiones MySQL/Railway. Las cifras y aprobaciones anteriores mantienen su fecha, entorno y alcance; no acreditan nuevas pruebas de frontend o aceptación productiva. Las referencias a §10.2–10.21 o §7.15 de planes antiguos se interpretan como históricas: el contenido contractual y la matriz conservada están en `contratos-reportes-react.md` §1–9 y `bitacora-auditoria.md`, no en esas secciones del seguimiento visual actual.
 
@@ -89,6 +89,7 @@ La farmacia desea mejorar especialmente:
 - Administración general.
 - Gestión de usuarios.
 - Compras.
+- Órdenes de compra y sus detalles.
 - Operaciones administrativas.
 
 **Regente**

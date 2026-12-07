@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AppIcon } from '../../../components/AppIcon.jsx';
 import { CatalogoState } from '../../../components/CatalogoState.jsx';
 import { useConsulta } from '../../../hooks/useConsulta.js';
@@ -9,11 +9,15 @@ import { getProveedoresLaboratorios } from '../../proveedores/services/proveedor
 import { CompraError } from '../components/CompraError.jsx';
 import { CompraForm } from '../components/CompraForm.jsx';
 import { createCompra, getCompras } from '../services/compra.service.js';
+import { getOrdenCompra } from '../services/orden-compra.service.js';
 import '../styles/compras.css';
 
-const consultarOpciones = async () => {
-  const [medicamentos, proveedores] = await Promise.all([getMedicamentos(), getProveedoresLaboratorios()]);
-  return { data: { medicamentos, proveedores } };
+const consultarOpciones = async (idOrdenCompra) => {
+  const [medicamentos, proveedores, respuestaOrden] = await Promise.all([
+    getMedicamentos(), getProveedoresLaboratorios(),
+    idOrdenCompra ? getOrdenCompra(idOrdenCompra) : Promise.resolve(null)
+  ]);
+  return { data: { medicamentos, proveedores, ordenCompra: respuestaOrden?.data || null } };
 };
 const mensajeError = (error) => error.response?.status === 401 ? 'Tu sesión ya no es válida. Inicia sesión nuevamente.'
   : error.response?.status === 403 ? 'No tienes autorización para registrar compras.'
@@ -21,7 +25,9 @@ const mensajeError = (error) => error.response?.status === 401 ? 'Tu sesión ya 
 
 export const CompraFormPage = () => {
   const navigate = useNavigate();
-  const opciones = useConsulta(consultarOpciones, 'catalogo-compras');
+  const { idOrdenCompra } = useParams();
+  const opciones = useConsulta(consultarOpciones,
+    idOrdenCompra ? `orden-${idOrdenCompra}` : 'catalogo-compras', idOrdenCompra);
   const [submitting, setSubmitting] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [error, setError] = useState('');
@@ -48,12 +54,16 @@ export const CompraFormPage = () => {
     catch (failure) { if (active.current) setLookup({ error: mensajeError(failure), status: failure.response?.status }); }
     finally { inFlight.current = false; }
   };
-  const elegibles = opciones.data?.medicamentos.some((m) => m.estado && opciones.data.proveedores.some((p) => p.estado && p.idProveedorLaboratorio === m.idProveedorLaboratorio));
+  const elegibles = opciones.data?.ordenCompra
+    ? opciones.data.ordenCompra.estado === 'APROBADA' && opciones.data.ordenCompra.detalles.some(d => d.cantidadPendiente > 0)
+    : opciones.data?.medicamentos.some((m) => m.estado && opciones.data.proveedores.some((p) => p.estado && p.idProveedorLaboratorio === m.idProveedorLaboratorio));
+  const ordenCompra = opciones.data?.ordenCompra;
+  const volver = () => navigate(ordenCompra ? `/ordenes-compra/${ordenCompra.idOrdenCompra}` : '/compras');
   return <div className="catalogo-page compras-page compra-nueva-page">
-    <Link className="back-link" to="/compras"><AppIcon name="arrowLeft" size={17} />Volver a Compras</Link>
-    <header className="page-heading"><div><h2>Registrar compra</h2><p>Registra una adquisición y las unidades recibidas de un único proveedor o laboratorio.</p></div></header>
-    <section className="catalogo-panel" aria-label="Registro de compra" aria-busy={opciones.loading}>
-      {opciones.loading ? <CatalogoState loading message="Cargando medicamentos y proveedores…" /> : opciones.error ? <CompraError consulta={opciones} /> : !elegibles ? <CatalogoState title="No hay medicamentos disponibles para recepción" message="Necesitas medicamentos activos relacionados con un proveedor o laboratorio activo." onRetry={opciones.retry} /> : <CompraForm medicamentos={opciones.data.medicamentos} proveedores={opciones.data.proveedores} submitting={submitting} attempted={attempted} apiError={error} status={status} lookup={lookup} onLookup={consultarClave} onSubmit={guardar} onCancel={() => navigate('/compras')} />}
+    <Link className="back-link" to={ordenCompra ? `/ordenes-compra/${ordenCompra.idOrdenCompra}` : '/compras'}><AppIcon name="arrowLeft" size={17} />{ordenCompra ? 'Volver a la orden' : 'Volver a Compras'}</Link>
+    <header className="page-heading"><div><h2>{ordenCompra ? `Recibir orden #${ordenCompra.idOrdenCompra}` : 'Registrar compra'}</h2><p>{ordenCompra ? 'La recepción se registrará mediante CU25 y actualizará el pendiente de la orden de forma atómica.' : 'Registra una adquisición y las unidades recibidas de un único proveedor o laboratorio.'}</p></div></header>
+    <section className="catalogo-panel" aria-label={ordenCompra ? 'Recepción de orden de compra' : 'Registro de compra'} aria-busy={opciones.loading}>
+      {opciones.loading ? <CatalogoState loading message="Cargando medicamentos y proveedores…" /> : opciones.error ? <CompraError consulta={opciones} /> : !elegibles ? <CatalogoState title={ordenCompra ? 'Orden no disponible para recepción' : 'No hay medicamentos disponibles para recepción'} message={ordenCompra ? 'La orden debe estar aprobada y tener cantidades pendientes.' : 'Necesitas medicamentos activos relacionados con un proveedor o laboratorio activo.'} onRetry={opciones.retry} /> : <CompraForm medicamentos={opciones.data.medicamentos} proveedores={opciones.data.proveedores} ordenCompra={ordenCompra} submitting={submitting} attempted={attempted} apiError={error} status={status} lookup={lookup} onLookup={consultarClave} onSubmit={guardar} onCancel={volver} />}
     </section>
   </div>;
 };
