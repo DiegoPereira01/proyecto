@@ -77,6 +77,14 @@ Todas las rutas llevan prefijo `/api`. Los nombres de parámetros reproducen las
 | POST | `/api/ventas/:idVenta/recetas/:idReceta/revisar` | CU32 | `RECETA_REVISAR`: aprobación o rechazo por Regente y auditoría atómicos, sin revisiones repetidas ni cambios de inventario | R/T | Ventas/Recetas sin adjuntos |
 | POST | `/api/compras` | CU25 | COMPRA_REGISTRAR | R/T | 6 |
 | POST | `/api/compras/:idCompra/anular` | CU27 | COMPRA_ANULAR; B1/A/MIXTO | R/T | 6 |
+| GET | `/api/ordenes-compra/sugerencias/:idProveedorLaboratorio` | CU50 | Excluido: lectura rutinaria de sugerencias | R/T | CU50 |
+| GET | `/api/ordenes-compra` | CU50 | Excluido: historial operativo rutinario | R/T | CU50 |
+| GET | `/api/ordenes-compra/:idOrdenCompra` | CU50 | Excluido: detalle operativo rutinario | R/T | CU50 |
+| POST | `/api/ordenes-compra` | CU50 | ORDEN_COMPRA_CREAR | R/T | CU50 |
+| PATCH | `/api/ordenes-compra/:idOrdenCompra` | CU50 | ORDEN_COMPRA_MODIFICAR | R/T | CU50 |
+| POST | `/api/ordenes-compra/:idOrdenCompra/aprobar` | CU50 | ORDEN_COMPRA_APROBAR | R/T | CU50 |
+| POST | `/api/ordenes-compra/:idOrdenCompra/cerrar` | CU50 | ORDEN_COMPRA_CERRAR | R/T | CU50 |
+| POST | `/api/ordenes-compra/:idOrdenCompra/anular` | CU50 | ORDEN_COMPRA_ANULAR | R/T | CU50 |
 | GET | `/api/inventario` | CU21 | Excluido: stock operativo rutinario | R/T | 3/6 |
 | GET | `/api/inventario/medicamentos/:idMedicamento/existencias` | CU22 | Excluido: existencias rutinarias | R/T | 3/6 |
 | GET | `/api/inventario/movimientos` | CU24/CU40 | Excluido: historial operativo rutinario | R/T | 3/6 |

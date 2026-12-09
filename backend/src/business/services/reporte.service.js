@@ -4,7 +4,7 @@ import { bitacoraAuditoriaService } from './bitacora-auditoria.service.js';
 import { comprobarLimiteIntervalos, materializarEstadisticas } from './reporte.estadisticas.js';
 import { materializarVenta, materializarCompra, materializarPerdida,
     materializarResumenVentas, materializarResumenCompras,
-    materializarResumenPerdidas } from './reporte.materializacion.js';
+    materializarResumenPerdidas, materializarMedicamentoSinMovimiento } from './reporte.materializacion.js';
 
 export class reporteService {
     static async estadisticasPerdidas(filtros, auditoria) {

@@ -14,7 +14,7 @@ const rutas = [
     ['principio-activo', 'principioActivoRouter', '/api/principios-activos'],
     ['medicamento', 'medicamentoRouter', '/api/medicamentos'],
     ['composicion-medicamento', 'composicionMedicamentoRouter', '/:idMedicamento/composicion'],
-    ['compra', 'compraRouter', '/api/compras'], ['inventario', 'inventarioRouter', '/api/inventario'],
+    ['compra', 'compraRouter', '/api/compras'], ['orden-compra', 'ordenCompraRouter', '/api/ordenes-compra'], ['inventario', 'inventarioRouter', '/api/inventario'],
     ['venta', 'ventaRouter', '/api/ventas'],
     ['reporte', 'reporteRouter', '/api/reportes'],
     ['receta', 'recetaRouter', '/:idVenta/recetas'],
@@ -45,16 +45,18 @@ test('Los endpoints y ocho rechazos HEAD explícitos coinciden con clasificador 
         'HEAD /api/reportes/perdidas/estadisticas', 'HEAD /api/reportes/ventas/exportar',
         'HEAD /api/reportes/compras/exportar', 'HEAD /api/reportes/perdidas/exportar',
         'HEAD /api/reportes/medicamentos-sin-movimiento', 'HEAD /api/inventario/movimientos/exportar'];
-    assert.equal(actuales.length, 80); assert.equal(new Set(actuales).size, 80);
+    assert.equal(actuales.length, 92); assert.equal(new Set(actuales).size, 92);
     assert.deepEqual(actuales.sort(), [...esperados, ...rechazosHead].sort());
-    assert.equal(contratos.filter(e => e.metodo === 'GET').length, 36);
+    assert.equal(contratos.filter(e => e.metodo === 'GET').length, 43);
     const documento = await readFile(new URL('../../docs/ai/bitacora-auditoria.md', import.meta.url), 'utf8');
     const matriz = [...documento.matchAll(/^\| (GET|POST|PATCH|DELETE) \| `([^`]+)` \|/gm)].map(([, metodo, ruta]) => clave(metodo, ruta));
     // La solicitud de Pagos prohíbe modificar documentación; su ampliación
     // contractual se verifica aquí junto a la matriz histórica conservada.
     const pagos = ['GET /api/compras/:id/pagos', 'POST /api/compras/:id/pagos',
         'POST /api/compras/:id/pagos/:id/verificar', 'POST /api/compras/:id/pagos/:id/confirmar',
-        'POST /api/compras/:id/pagos/:id/conciliar', 'POST /api/compras/:id/pagos/:id/autorizar-prueba'];
+        'POST /api/compras/:id/pagos/:id/conciliar', 'POST /api/compras/:id/pagos/:id/autorizar-prueba',
+        'GET /api/compras/:id/comprobante', 'GET /api/compras/:id/comprobante.pdf',
+        'GET /api/compras/:id/pagos/:id/comprobante', 'GET /api/compras/:id/pagos/:id/comprobante.pdf'];
     assert.deepEqual([...matriz, ...pagos].sort(), esperados.sort());
     // fases.md fue sustituido por un plan frontend; el contrato vigente de
     // auditoría sigue siendo la matriz anterior, que no se modifica.
