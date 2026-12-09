@@ -6,11 +6,12 @@
 .reporte-filters__label { margin: .25rem 0 1rem; color: var(--color-muted); font-size: var(--text-small); }
 .reporte-filters__fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; }
 .reporte-filters__actions { display: flex; gap: .6rem; margin-top: 1rem; }
-.reporte-operaciones-page .catalogo-table-wrap, .reporte-perdidas-page .catalogo-table-wrap { min-width: 0; max-width: 100%; contain: content; }
+.reporte-operaciones-page .catalogo-table-wrap, .reporte-perdidas-page .catalogo-table-wrap, .reporte-sin-movimiento-page .catalogo-table-wrap { min-width: 0; max-width: 100%; contain: content; }
 .reporte-ventas-table { min-width: 74rem; }
 .reporte-compras-table { min-width: 68rem; }
 .reporte-perdidas-table { min-width: 94rem; }
-.reporte-ventas-table :is(th, td), .reporte-compras-table :is(th, td), .reporte-perdidas-table :is(th, td) { padding: .75rem 1rem; }
+.reporte-sin-movimiento-table { min-width: 52rem; }
+.reporte-ventas-table :is(th, td), .reporte-compras-table :is(th, td), .reporte-perdidas-table :is(th, td), .reporte-sin-movimiento-table :is(th, td) { padding: .75rem 1rem; }
 .reporte-ventas-table td:nth-child(n+4):nth-child(-n+7), .reporte-compras-table td:nth-child(n+4):nth-child(-n+7), .reporte-perdidas-table td:nth-child(n+6):nth-child(-n+7) { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .reporte-perdidas-table td:nth-child(2) { min-width: 14rem; max-width: 22rem; }
 .reporte-perdidas-table td:nth-child(3) { min-width: 10rem; max-width: 16rem; }
@@ -18,7 +19,7 @@
 .reporte-ventas-table td:nth-child(3) { min-width: 11rem; overflow-wrap: normal; }
 .reporte-ventas-table td:last-child, .reporte-compras-table td:last-child, .reporte-perdidas-table td:last-child { white-space: nowrap; }
 .reporte-operaciones-page .catalogo-table td, .reporte-perdidas-page .catalogo-table td { vertical-align: top; }
-.reporte-operaciones-page .reporte-number, .reporte-perdidas-page .reporte-number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.reporte-operaciones-page .reporte-number, .reporte-perdidas-page .reporte-number, .reporte-sin-movimiento-page .reporte-number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .reporte-resumen h3 { margin: 0; padding: 0 1.25rem; font-size: 1rem; }
 .reporte-resumen dd { font-variant-numeric: tabular-nums; }
 .reporte-contexto { margin: 0 1.25rem 1rem; padding: .75rem 1rem; background: var(--color-surface-subtle); border-left: 3px solid var(--color-line-strong); overflow-wrap: anywhere; }

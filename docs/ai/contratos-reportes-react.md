@@ -1,6 +1,6 @@
 # Reportes y pérdidas — contratos técnicos para React
 
-**Actualización documental: 21/11/2026.** Contrato del código existente, no aceptación productiva. Fuentes: rutas `reporte.router.js`/`inventario.router.js`, `reporte.validator.js`, materializadores, Services de reportes/exportación, Repository de extracción y utilidades `reporte-*` en `backend/src/`; consumo React en `frontend/src/features/reportes/` y `inventario/pages/MovimientosPage.jsx`. Frontend ya implementa consulta, estadísticas, gráficas y descargas. Los ejemplos son sintéticos; esta actualización no ejecutó solicitudes ni pruebas.
+**Actualización documental: 08/12/2026.** Contrato del código existente, no aceptación productiva. Fuentes: rutas `reporte.router.js`/`inventario.router.js`, `reporte.validator.js`, materializadores, Services de reportes/exportación, Repository de extracción y utilidades `reporte-*` en `backend/src/`; consumo React en `frontend/src/features/reportes/` y `inventario/pages/MovimientosPage.jsx`. Frontend implementa consulta, estadísticas, gráficas y descargas; CU51 añade consulta paginada de solo lectura. Se ejecutaron pruebas focalizadas y build frontend para CU51, pero no integración MySQL. Los ejemplos son sintéticos.
 
 El documento se originó en la Fase 11 backend del 20/11. Los contratos se consolidan aquí en §1–8 y la evidencia conservada en §9. Las menciones §10.9/§10.16–10.20 de cierres originales son referencias históricas al plan sustituido, no enlaces al actual `fases.md`, dedicado a mejora visual. No se reconstruye evidencia faltante ni se atribuyen a ese seguimiento pruebas backend anteriores. La extensión Railway posterior está en [exportaciones-railway.md](exportaciones-railway.md).
 
@@ -20,6 +20,7 @@ Todas las rutas siguientes son GET, sin body ni parámetros de path. `authMiddle
 | `/api/reportes/ventas` | Administrador | Consulta paginada |
 | `/api/reportes/compras` | Administrador | Consulta paginada |
 | `/api/reportes/perdidas` | Administrador, Regente | Consulta paginada |
+| `/api/reportes/medicamentos-sin-movimiento` | Administrador, Regente | Consulta paginada |
 | `/api/reportes/ventas/estadisticas` | Administrador | Estadística JSON |
 | `/api/reportes/compras/estadisticas` | Administrador | Estadística JSON |
 | `/api/reportes/perdidas/estadisticas` | Administrador, Regente | Estadística JSON |
@@ -29,7 +30,7 @@ Todas las rutas siguientes son GET, sin body ni parámetros de path. `authMiddle
 | `/api/inventario/movimientos` | Administrador, Regente | Historial CU24/CU40 existente |
 | `/api/inventario/movimientos/exportar` | Administrador, Regente | Solo TABULAR × CSV/XLSX/PDF |
 
-Vendedor no accede; el permiso operativo del Regente en Compras no concede reportes de compras. Son 21 variantes de descarga, no 21 endpoints. Siete rutas nuevas (estadísticas/exportaciones) rechazan HEAD explícitamente con 405 y `Allow: GET`, después de autenticar/autorizar, sin consulta/generación; no usar HEAD como preflight de archivo.
+Vendedor no accede; el permiso operativo del Regente en Compras no concede reportes de compras. Son 21 variantes de descarga, no 21 endpoints. Siete rutas nuevas (estadísticas/exportaciones) rechazan HEAD explícitamente con 405 y `Allow: GET`, después de autenticar/autorizar, sin consulta/generación; no usar HEAD como preflight de archivo. CU51 tiene su propia ruta de consulta y rechaza HEAD del mismo modo.
 
 Sesión existente: login coloca cookie `token` HttpOnly, duración 8 horas; `secure` en producción y `sameSite=none` en producción / `lax` fuera de ella (`auth-cookie.js`). `GET /api/auth/me` recupera información pública y logout elimina cookie. React consume con Axios `withCredentials: true` o fetch `credentials: 'include'`; nunca lee/guarda JWT en localStorage, sessionStorage, Context ni estado. Context guarda solo usuario público. Sesión ausente/inválida/expirada/revocada → 401; rol insuficiente → 403.
 
@@ -44,6 +45,8 @@ Cada valor HTTP debe ser un string único. Rechazo 400 de desconocidos, vacíos,
 | ventas | `estadoOperacion=CONFIRMADA\|PENDIENTE\|ANULADA` |
 | compras | `estadoOperacion=CONFIRMADA\|ANULADA` |
 | pérdidas | `motivo=VENCIMIENTO\|DAÑO` |
+
+**CU51:** requiere exclusivamente `desde=YYYY-MM-DD&hasta=YYYY-MM-DD`; fechas civiles reales 1000–9999 y rango no invertido. No acepta `dia`, `mes` ni filtros de estado. El rango es inclusivo sobre `Venta.fecha_venta`; solo ventas `CONFIRMADA` excluyen medicamentos.
 
 | Operación | Campos adicionales |
 |---|---|
@@ -62,6 +65,7 @@ GET /api/reportes/ventas?mes=2026-11&estadoOperacion=ANULADA&pagina=1&limite=25
 GET /api/reportes/compras/estadisticas?desde=2026-11-15&hasta=2026-11-20&granularidad=MES
 GET /api/reportes/perdidas/exportar?dia=2026-11-20&motivo=DA%C3%91O&formato=CSV&presentacion=TABULAR
 GET /api/reportes/compras/exportar?mes=2026-11&formato=XLSX&presentacion=ESTADISTICA&granularidad=DIA&grafico=LINEAS&metrica=IMPORTE
+GET /api/reportes/medicamentos-sin-movimiento?desde=2026-11-01&hasta=2026-11-30&pagina=1&limite=25
 GET /api/inventario/movimientos/exportar?formato=PDF&presentacion=TABULAR&idExistencia=7&desde=2026-01-01
 ```
 
@@ -76,6 +80,9 @@ Detalle mínimo (todos los campos presentes):
 | ventas | idVenta, estadoOperacion, categoria, fechaReferencia, fechaRegistro, fechaVenta, fechaAnulacion, total |
 | compras | idCompra, idProveedorLaboratorio, estadoOperacion, fechaReferencia, fechaCompra, fechaRegistro, fechaAnulacion, total |
 | pérdidas | idMovimiento, idExistencia, idMedicamento, codigoExistencia, codigoMedicamento, nombreComercial, idUsuario, motivo, fechaReferencia, fechaMovimiento, cantidad, costoUnitarioAplicado, perdida, idMovimientoReversion |
+| CU51 | idMedicamento, codigoMedicamento, nombreComercial, existencias, fechaUltimaVenta, valorInmovilizado |
+
+CU51 devuelve `{ data: { periodo, detalle }, paginacion }`, sin resumen separado. `existencias` es el stock físico agregado por medicamento como cadena entera exacta; `valorInmovilizado` es una cadena monetaria con dos decimales; `fechaUltimaVenta` es `YYYY-MM-DD HH:mm:ss` o null si nunca tuvo venta confirmada. Se ordena por código e ID de medicamento ascendentes. El valor suma `cantidad_fisica × costo_unitario_promedio` vigente por existencia y se redondea a centavos. El resultado incluye existencias vencidas y medicamentos inactivos siempre que tengan saldo físico positivo.
 
 IDs/cantidades individuales/conteos/paginación son enteros JSON; importes/pérdidas strings con 2 decimales, costos con 6, cantidadRetirada agregada string entero canónico. Conteos no representables como entero seguro → 500, nunca redondeo. Fechas civiles literales: `YYYY-MM-DD` (adquisición), `YYYY-MM-DD HH:mm:ss` (DATETIME), sin Z ni offset. No aplicar `new Date()` para desplazarlas a UTC. Fechas opcionales de venta/anulación y referencia de reversión ausentes son null. Dinero no se calcula con Number/parseFloat; conservar strings y totales del backend.
 
@@ -88,6 +95,8 @@ CU40 GET conserva `{ data: movimientos }`, DTO anidado `toPublicMovimiento` de `
 Ventas usa estado **actual del snapshot**: CONFIRMADA y ANULADA_CONFIRMADA (fecha_venta presente) por fecha_venta; PENDIENTE y ANULADA_SIN_CONFIRMAR por fecha_registro. ANULADA selecciona ambas clases. Compras usa fecha_compra de adquisición, no registro/anulación. Importes históricos de cabecera, no recalculados desde detalles/costos actuales. Una anulación posterior puede reclasificar un período pasado: no es cierre contable histórico.
 
 Pérdidas: originales SALIDA VENCIMIENTO/DAÑO con id_movimiento_original NULL por fecha_movimiento; brutas, no netas. Referencia eventual de reversión se informa sin restar compensaciones, incluso fuera del período; no crea flujo operativo de reversión. RN91 redondea cantidad × costo aplicado **por movimiento** a centavos, empate arriba, antes de sumar (dos 1 × 0.005000 = 0.02). Costo cero cuenta retiro/unidades aunque importe sea cero. No se excluyen históricos por catálogos inactivos/existencias agotadas o vencidas; nombres/códigos relacionados son actuales del snapshot.
+
+CU51: el `MAX(Venta.fecha_venta)` se calcula sobre ventas confirmadas y no anuladas agregadas por medicamento mediante `DetalleVenta` y su existencia. En paralelo, una agregación del rango solicitado excluye medicamentos con ventas durante ese período. El snapshot también contiene el total y la página de resultados; no se escribe inventario ni se crea tabla de reportes. La auditoría independiente registra `REPORTE_MEDICAMENTOS_SIN_MOVIMIENTO_CONSULTAR` y únicamente el tamaño de la página.
 
 Resumen compartido por GET, estadísticas y documentos:
 
@@ -236,13 +245,14 @@ No instalaciones ni consultas remotas en Fase 11. Versiones fijadas de formatos 
 
 Runtime previamente ejercitado: Node 24.18.0 / Windows, Express 5.2.1, Sequelize 6.37.8, mysql2 3.24.4. JSZip/png-js transitivos se usaron en lectores/validación del cierre histórico, no nuevas APIs de producto. Fuentes actuales para dependencias/licencias: tabla anterior y avisos de recursos locales; la evaluación original pertenecía al plan sustituido. Sin fuentes Windows, navegador/canvas, URLs/JS/assets del cliente ni descargas en solicitudes. Licencias ajenas no se relicencian como CADEFAR. Avisos previos de dependencias no se consideran resueltos; no nueva auditoría/SBOM Rust completo ni certificado de ausencia de vulnerabilidades.
 
-## 9. Matriz de implementación y evidencia (no nuevas ejecuciones)
+## 9. Matriz de implementación y evidencia
 
 La columna sin motor refiere SQL/snapshot/sesión/auditor simulados con HTTP localhost/archivos/streams reales; motor refiere **solo** al cierre histórico de Fase 10 backend sobre MySQL 8.0.46 local aislado, resumido aquí y en `bitacora-auditoria.md`. No todas las gráficas/filtros/interleavings se comprobaron con motor. Las referencias §10.19/§10.20 en esta matriz identifican aquel cierre, no secciones del actual seguimiento visual.
 
 | Capacidad implementada | Probado sin MySQL (§10.19 y suites focalizadas) | Probado con MySQL (§10.20) | Pendiente/límite |
 |---|---|---|---|
 | Tres GET paginados, CU40 reutilizado | Contratos/DTOs/auth/fechas/decimales | Login/roles reales, invalidación/expiración/revocación, GET, agregados, no mutación | No aceptación backend conjunta completa |
+| CU51 medicamentos sin movimiento | Validador, parametrización/forma SQL simulada, DTO, auditoría/ruta, filtros/nav/servicio y build frontend | No ejecutado para CU51 | Requiere integración MySQL autorizada; la búsqueda se apoya en `venta(estado_operacion, fecha_venta)` |
 | Tres estadísticas JSON | Series/ceros/intervalos/parciales/distribuciones y conciliación | SQL conocido DIA/MES/ANIO/filtros, snapshot agregado→series con COMMIT externo | No cierres contables entre peticiones |
 | Ventas/compras/pérdidas 18 archivos + CU40 3 | Las 21 variantes, lectura CSV/XLSX/PDF completa sobre fixtures comunes | Las 21 variantes acotadas comparadas con GET, MIME/bytes/celdas/textos/PNG incrustadas | Revisión visual PDF/PNG/XLSX posterior |
 | Keyset completo/snapshot de cuatro fuentes | Varios bloques simulados y renderizadores reales | CSV **1000+2+0**, escritor externo entre bloques, siguiente petición ve cambio | XLSX/PDF multibloque **solo simulados**, aunque archivos acotados sí usan motor |
@@ -251,7 +261,7 @@ La columna sin motor refiere SQL/snapshot/sesión/auditor simulados con HTTP loc
 | Cupo/aborto/errores/auditor terminal | Backpressure, errores tardíos/timeout/COMMIT perdido/ENOSPC inyectados | SELECT pendiente SLEEP(0.5), aborto extracción, ocupado, fallo SQL y rechazo SQL del auditor, rollback/cleanup/terminal persistido | Fallos tardíos transporte/conexión/COMMIT no reproducidos íntegramente con motor; no caída real/kill |
 | Cuotas/privacidad/limpieza | Límites reducidos, vecino intacto, cierre admisión por residuo | Preflight instantáneo, cleanup propio verificado, cuatro DB temporales eliminadas con ausencia registrada | RAM pico/reserva/ACL/huérfanos/deadline SQL/hosting no acreditados |
 
-**Resultados heredados, no reejecutados aquí:** Fase 10 conjunta guardas/integración 43 aprobadas, 0 fallidas/canceladas, 1 omitida por DATETIME(0); regresión conjunta sin MySQL 288 aprobadas sin fallidas/canceladas/omitidas. Cuatro bases y temporales propios eliminados con ausencia verificada en esa fase, no nueva inspección/limpieza DB en Fase 11. Comandos y delimitaciones originales en §10.19–10.20; no sumar iteraciones ni contar guardas como evidencia del motor.
+**Resultados heredados, no reejecutados aquí:** Fase 10 conjunta guardas/integración 43 aprobadas, 0 fallidas/canceladas, 1 omitida por DATETIME(0); regresión conjunta sin MySQL 288 aprobadas sin fallidas/canceladas/omitidas. Las pruebas focalizadas nuevas de CU51 y el build frontend no implican acceso o persistencia MySQL. Cuatro bases y temporales propios eliminados con ausencia verificada en aquella fase; no se ejecutó integración MySQL CU51. Comandos y delimitaciones originales en §10.19–10.20; no sumar iteraciones ni contar guardas como evidencia del motor.
 
 **Estado histórico conservado:** Fases 5–6 PARCIALES productivas; 7–8 implementadas LOCAL sin aceptación visual/productiva; 9 PARCIAL visual; 10 PARCIAL por límites anteriores; 11 cierre documental independiente. Es la numeración del plan backend sustituido. Sus gates no se consideran resueltos por documentarlos: **RAM base y pico máximo, reserva operativa de disco, ACL Windows privada, propiedad/recuperación de huérfanos, deadline SQL duro, hosting/proxy y revisión visual manual PDF/PNG/XLSX**.
 

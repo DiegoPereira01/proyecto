@@ -136,6 +136,31 @@ for (const [reporte, validar] of validadores) {
     });
 }
 
+test('Reporte medicamentos sin movimiento: rango civil inclusivo obligatorio y paginación', () => {
+    const validar = reporteValidator.validateMedicamentosSinMovimiento;
+    for (const [desde, hasta] of [
+        ['1000-01-01', '1000-01-01'], ['2000-02-29', '2028-02-29'], ['9999-12-31', '9999-12-31']
+    ]) {
+        const query = Object.freeze({ desde, hasta, pagina: '2', limite: '7' });
+        const resultado = validar(query);
+        assert.equal(resultado.success, true);
+        assert.deepEqual(resultado.data, {
+            periodo: { modalidad: 'PERIODO', desde, hasta, zonaHoraria: 'America/La_Paz' },
+            desdeFechaHora: `${desde} 00:00:00`,
+            hastaFechaHora: `${hasta} 23:59:59.999999`,
+            pagina: 2, limite: 7
+        });
+        assert.deepEqual(query, { desde, hasta, pagina: '2', limite: '7' });
+    }
+    for (const query of [
+        {}, { desde: '2026-01-01' }, { hasta: '2026-01-01' },
+        { desde: '2026-02-01', hasta: '2026-01-31' },
+        { desde: '2026-02-30', hasta: '2026-03-01' },
+        { dia: '2026-01-01' }, { desde: '2026-01-01', hasta: '2026-01-31', estadoOperacion: 'ANULADA' },
+        { desde: ['2026-01-01'], hasta: '2026-01-31' }
+    ]) assert.equal(validar(query).success, false, JSON.stringify(query));
+});
+
 test('Reportes: enums específicos sin equivalencias ni filtros cruzados', () => {
     for (const [reporte, validar] of validadores) {
         const campo = reporte === 'perdidas' ? 'motivo' : 'estadoOperacion';

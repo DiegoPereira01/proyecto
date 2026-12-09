@@ -52,6 +52,18 @@ export class reporteController {
             return res.status(200).json(resultado);
         } catch (error) { next(error); }
     }
+
+    static async consultarMedicamentosSinMovimiento(req, res, next) {
+        try {
+            const validacion = reporteValidator.validateMedicamentosSinMovimiento(req.query);
+            if (!validacion.success) throw anotarErrorAuditoria(
+                new AppError('Datos inválidos', 400, validacion.error.issues),
+                { tipoEvento: 'VALIDACION_RECHAZADA', causa: 'ENTRADA_INVALIDA' });
+            const resultado = await ejecutarConAuditoria(req, auditoria =>
+                reporteService.consultarMedicamentosSinMovimiento(validacion.data, auditoria));
+            return res.status(200).json(resultado);
+        } catch (error) { next(error); }
+    }
 }
 
 const consultarEstadisticas = async (fuente, req, res, next) => {

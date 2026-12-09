@@ -119,7 +119,8 @@ export const prepararEventoAuditoria = (entrada, fechaRegistro = new Date()) => 
         ...(camposPermitidos.length ? { camposModificados: z.array(z.enum(camposPermitidos)).max(camposPermitidos.length) } : {}),
         ...(['USUARIOS_CONSULTAR', 'USUARIO_CONSULTAR', 'BITACORA_CONSULTAR', 'BITACORA_EVENTO_CONSULTAR',
             'RECETAS_CONSULTAR', 'RECETA_CONSULTAR', 'REPORTE_VENTAS_CONSULTAR',
-            'REPORTE_COMPRAS_CONSULTAR', 'REPORTE_PERDIDAS_CONSULTAR'].includes(data.tipoEvento)
+            'REPORTE_COMPRAS_CONSULTAR', 'REPORTE_PERDIDAS_CONSULTAR',
+            'REPORTE_MEDICAMENTOS_SIN_MOVIMIENTO_CONSULTAR'].includes(data.tipoEvento)
             ? { cantidadResultados: entero } : {}),
         ...(estadisticaReporte || exportacion
             ? { granularidad: z.enum(['DIA', 'MES', 'ANIO']), cantidadIntervalos: z.number().int().min(1).max(1200) } : {}),

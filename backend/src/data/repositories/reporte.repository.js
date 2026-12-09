@@ -91,6 +91,66 @@ export class reporteRepository {
             order: [[fechaReferencia, 'DESC'], ['id_venta', 'DESC']] });
         return { grupos, rows };
     }
+
+    static async consultarMedicamentosSinMovimiento({ desdeFechaHora, hastaFechaHora, pagina, limite }, { transaction }) {
+        const inventario = `(
+            SELECT id_medicamento, SUM(cantidad_fisica) AS existencias,
+                SUM(cantidad_fisica * costo_unitario_promedio) AS valor_inmovilizado
+            FROM existencia_medicamento
+            WHERE cantidad_fisica > 0
+            GROUP BY id_medicamento
+        )`;
+        const inventarioConteo = `(
+            SELECT DISTINCT id_medicamento
+            FROM existencia_medicamento
+            WHERE cantidad_fisica > 0
+        )`;
+        const ventasPeriodo = `(
+            SELECT DISTINCT existencia.id_medicamento
+            FROM venta
+            INNER JOIN detalle_venta AS detalle ON detalle.id_venta = venta.id_venta
+            INNER JOIN existencia_medicamento AS existencia ON existencia.id_existencia = detalle.id_existencia
+            WHERE venta.estado_operacion = 'CONFIRMADA'
+                AND venta.fecha_venta BETWEEN :desdeFechaHora AND :hastaFechaHora
+        )`;
+        const ultimaVenta = `(
+            SELECT existencia.id_medicamento, MAX(venta.fecha_venta) AS fecha_ultima_venta
+            FROM venta
+            INNER JOIN detalle_venta AS detalle ON detalle.id_venta = venta.id_venta
+            INNER JOIN existencia_medicamento AS existencia ON existencia.id_existencia = detalle.id_existencia
+            WHERE venta.estado_operacion = 'CONFIRMADA'
+            GROUP BY existencia.id_medicamento
+        )`;
+        const fromConteo = `FROM medicamento AS medicamento
+            INNER JOIN ${inventarioConteo} AS inventario ON inventario.id_medicamento = medicamento.id_medicamento
+            LEFT JOIN ${ventasPeriodo} AS ventas_periodo ON ventas_periodo.id_medicamento = medicamento.id_medicamento
+            WHERE ventas_periodo.id_medicamento IS NULL`;
+        const from = `FROM medicamento AS medicamento
+            INNER JOIN ${inventario} AS inventario ON inventario.id_medicamento = medicamento.id_medicamento
+            LEFT JOIN ${ventasPeriodo} AS ventas_periodo ON ventas_periodo.id_medicamento = medicamento.id_medicamento
+            LEFT JOIN ${ultimaVenta} AS ultima_venta ON ultima_venta.id_medicamento = medicamento.id_medicamento
+            WHERE ventas_periodo.id_medicamento IS NULL`;
+        const replacements = { desdeFechaHora, hastaFechaHora };
+
+        await antesSelectReporte(transaction);
+        const [{ total }] = await db.sequelize.query(`SELECT COUNT(*) AS total ${fromConteo}`,
+            { replacements, transaction, type: Sequelize.QueryTypes.SELECT });
+        await antesSelectReporte(transaction);
+        const rows = await db.sequelize.query(`
+            SELECT medicamento.id_medicamento, medicamento.codigo_medicamento, medicamento.nombre_comercial,
+                CAST(inventario.existencias AS CHAR) AS existencias,
+                DATE_FORMAT(ultima_venta.fecha_ultima_venta, '%Y-%m-%d %H:%i:%s') AS fecha_ultima_venta,
+                CAST(CAST(ROUND(inventario.valor_inmovilizado, 2) AS DECIMAL(65, 2)) AS CHAR)
+                    AS valor_inmovilizado
+            ${from}
+            ORDER BY medicamento.codigo_medicamento ASC, medicamento.id_medicamento ASC
+            LIMIT :limite OFFSET :offset
+        `, { replacements: { ...replacements, limite, offset: (pagina - 1) * limite },
+            transaction, type: Sequelize.QueryTypes.SELECT });
+        const totalNumerico = Number(total);
+        if (!Number.isSafeInteger(totalNumerico) || totalNumerico < 0) throw new RangeError('Conteo no representable');
+        return { total: totalNumerico, rows };
+    }
 }
 
 // Agregados compartidos por GET y extracción completa; no página ni auditoría.

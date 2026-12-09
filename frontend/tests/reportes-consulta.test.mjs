@@ -12,6 +12,17 @@ const validarURL = (query, tipo = 'ventas') => {
   assert.deepEqual(leerConsultaReporte(serializarConsultaReporte(consulta.filtros, tipo), tipo), consulta);
   return consulta;
 };
+
+test('CU51 exige rango desde/hasta, conserva fechas civiles y rechaza modalidades alternativas', () => {
+  const tipo = 'medicamentosSinMovimiento';
+  const consulta = validarURL('desde=2026-02-01&hasta=2026-02-28&pagina=2&limite=7', tipo);
+  assert.deepEqual(consulta.filtros, { pagina: '2', limite: '7', desde: '2026-02-01', hasta: '2026-02-28' });
+  rechazarURL('dia=2026-02-01', tipo);
+  rechazarURL('mes=2026-02', tipo);
+  rechazarURL('desde=2026-02-29&hasta=2026-03-01', tipo);
+  rechazarURL('desde=2026-03-01&hasta=2026-02-28', tipo);
+  rechazarURL('desde=2026-02-01&hasta=2026-02-28&estadoOperacion=ANULADA', tipo);
+});
 const rechazarURL = (query, tipo = 'ventas') => {
   const consulta = leerConsultaReporte(query, tipo);
   assert.equal(consulta.estado, 'invalida', String(query));

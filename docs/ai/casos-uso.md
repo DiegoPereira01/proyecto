@@ -1,7 +1,7 @@
 # CADEFAR — Casos de Uso del Sistema
 
 > Este archivo contiene los casos de uso completos del sistema CADEFAR.
-> El catálogo incluye CU01–CU42 y CU50. CU42 corresponde al módulo Bitácora; CU50 especifica la gestión de órdenes de compra.
+> El catálogo incluye CU01–CU42 y CU50–CU51. CU42 corresponde al módulo Bitácora; CU50 especifica la gestión de órdenes de compra.
 >
 > Forma parte de la documentación ubicada en:
 >
@@ -1163,3 +1163,28 @@ La orden y sus líneas permanecen consultables. Solo las compras CU25 modifican 
 RN134–RN137, RF20–RF22, RF54, RI06, RI17, RN33–RN43, RN71–RN80 y RN103.
 
 CU23 registra el resultado sin cambios según RF49/RN129, sin crear un movimiento, un historial detallado de conteos ni alterar las precondiciones y valoración actuales. No guarda la observación ni el conteo de esa conciliación. La bitácora complementa, pero no sustituye, CU24/CU40 ni el historial de compras y ventas.
+
+---
+
+# 16. Consultas de inventario
+
+## CU51. Consultar medicamentos sin movimiento
+
+**Actores:** Administrador y Regente.
+
+**Objetivo:** Identificar medicamentos con existencias físicas y sin ventas confirmadas durante un período elegido.
+
+**Flujo principal:**
+
+1. El actor indica las fechas `desde` y `hasta`, ambas inclusivas, y la página solicitada.
+2. El sistema agrupa las existencias físicas mayores a cero por medicamento, sin excluir productos inactivos ni existencias vencidas.
+3. El sistema consulta `Venta` junto con `DetalleVenta`, considera solo ventas en estado `CONFIRMADA` cuya `fecha_venta` cae dentro del rango y excluye del resultado los medicamentos que aparezcan en ese agregado.
+4. Para cada medicamento incluido, muestra código, nombre comercial, stock físico total, fecha de su última venta confirmada histórica (null si nunca vendió) y valor inmovilizado calculado con el costo promedio vigente de cada existencia.
+5. El sistema devuelve el detalle paginado y el total de coincidencias del mismo snapshot.
+6. Tras materializar el resultado, intenta registrar el evento mínimo de consulta en Bitácora, independiente de la lectura.
+
+**Resultado:** `{ data: { periodo, detalle }, paginacion }`. Consulta de solo lectura: no crea registros de inventario ni modifica saldos, costos o movimientos. No requiere una tabla `Reporte`; el índice compuesto por estado y fecha de venta apoya la consulta temporal.
+
+**Alternativas:** Un rango inválido produce 400; no existen coincidencias produce 200 con detalle vacío y total cero. Una venta anulada no cuenta como movimiento de venta. Una página que supera el total conserva la paginación solicitada y devuelve detalle vacío.
+
+**Reglas y requerimientos relacionados:** RN97/RN138, RF55 y RI06/RI10.

@@ -25,3 +25,7 @@ reporteRouter.get('/perdidas/estadisticas', authMiddleware, requireRole(ROLES.AD
 reporteRouter.get('/ventas', authMiddleware, requireRole(ROLES.ADMINISTRADOR), reporteController.consultarVentas);
 reporteRouter.get('/compras', authMiddleware, requireRole(ROLES.ADMINISTRADOR), reporteController.consultarCompras);
 reporteRouter.get('/perdidas', authMiddleware, requireRole(ROLES.ADMINISTRADOR, ROLES.REGENTE), reporteController.consultarPerdidas);
+reporteRouter.head('/medicamentos-sin-movimiento', authMiddleware, requireRole(ROLES.ADMINISTRADOR, ROLES.REGENTE),
+    (req, res) => res.set('Allow', 'GET').status(405).end());
+reporteRouter.get('/medicamentos-sin-movimiento', authMiddleware, requireRole(ROLES.ADMINISTRADOR, ROLES.REGENTE),
+    reporteController.consultarMedicamentosSinMovimiento);

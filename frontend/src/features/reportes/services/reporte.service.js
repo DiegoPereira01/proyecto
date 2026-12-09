@@ -20,6 +20,12 @@ export const getReportePerdidas = async (filtros = {}) => {
   return response.data;
 };
 
+export const getReporteMedicamentosSinMovimiento = async (filtros = {}) => {
+  const params = new URLSearchParams(serializarConsultaReporte(filtros, 'medicamentosSinMovimiento'));
+  const response = await api.get('/reportes/medicamentos-sin-movimiento', { params });
+  return response.data;
+};
+
 const getEstadisticas = async (tipo, filtros, { signal } = {}) => {
   const params = new URLSearchParams(serializarEstadisticasReporte(filtros, tipo));
   const response = await api.get(`/reportes/${tipo}/estadisticas`, { params, signal });

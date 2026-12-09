@@ -342,6 +342,10 @@ El sistema debe permitir preparar, consultar, aprobar, recibir, cerrar y anular 
 
 El Regente prepara y modifica borradores; el Administrador aprueba, registra recepciones mediante CU25 y puede cerrar o anular conforme a RN134–RN137. Las órdenes y borradores no reservan ni modifican existencias. La recepción parcial conserva la orden aprobada; la recepción completa la cierra automáticamente.
 
+## RF55. Consultar medicamentos sin movimiento
+
+El sistema debe permitir al Administrador y al Regente consultar medicamentos con existencias físicas y sin ventas confirmadas en un rango de fechas inclusivo. Debe mostrar stock físico agregado, fecha de última venta y valor inmovilizado al costo promedio vigente. La consulta solo clasifica y muestra información; no altera el inventario.
+
 ---
 
 # 2. Requerimientos de información
@@ -542,6 +546,7 @@ Mantener consultas de:
 - Compras por período.
 - Ventas por período.
 - Historial de inventario.
+- Medicamentos con existencias físicas y sin ventas confirmadas por período.
 - Cantidades retiradas por vencimiento.
 - Cantidades retiradas por daño.
 - Pérdidas valorizadas utilizando el costo registrado en cada movimiento.

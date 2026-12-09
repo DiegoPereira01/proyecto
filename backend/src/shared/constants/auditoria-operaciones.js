@@ -13,6 +13,7 @@ const rutas = [
     ['PATCH', '/usuarios/:id/estado', 'USUARIOS.CAMBIAR_ESTADO'],
     ['GET', '/bitacora', 'BITACORA.CONSULTAR'],
     ['GET', '/reportes/ventas', 'REPORTES.CONSULTAR_VENTAS'],
+    ['GET', '/reportes/medicamentos-sin-movimiento', 'REPORTES.CONSULTAR_SIN_MOVIMIENTO'],
     ['GET', '/reportes/ventas/exportar', 'REPORTES.EXPORTAR_VENTAS'],
     ['GET', '/reportes/compras/exportar', 'REPORTES.EXPORTAR_COMPRAS'],
     ['GET', '/reportes/perdidas/exportar', 'REPORTES.EXPORTAR_PERDIDAS'],

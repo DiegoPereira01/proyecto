@@ -72,6 +72,23 @@ export class reporteService {
             metadatos: { cantidadResultados: resultado.data.detalle.length } });
         return resultado;
     }
+
+    static async consultarMedicamentosSinMovimiento(filtros, { contexto, responsable }) {
+        const resultado = await db.sequelize.transaction({
+            isolationLevel: db.Sequelize.Transaction.ISOLATION_LEVELS.REPEATABLE_READ
+        }, async transaction => {
+            const { total, rows } = await reporteRepository.consultarMedicamentosSinMovimiento(filtros, { transaction });
+            const detalle = rows.map(materializarMedicamentoSinMovimiento);
+            return { data: { periodo: filtros.periodo, detalle }, paginacion: {
+                pagina: filtros.pagina, limite: filtros.limite, total,
+                totalPaginas: Math.ceil(total / filtros.limite)
+            } };
+        });
+        await bitacoraAuditoriaService.intentarRegistrar({ contexto, responsable,
+            tipoEvento: 'REPORTE_MEDICAMENTOS_SIN_MOVIMIENTO_CONSULTAR', resultado: 'EXITO',
+            metadatos: { cantidadResultados: resultado.data.detalle.length } });
+        return resultado;
+    }
 }
 
 const consultarEstadisticas = async (fuente, filtros, { contexto, responsable }) => {

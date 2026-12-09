@@ -29,6 +29,15 @@ export const materializarPerdida = row => {
         idMovimientoReversion: row.id_movimiento_reversion ?? null };
 };
 
+export const materializarMedicamentoSinMovimiento = row => ({
+    idMedicamento: row.id_medicamento,
+    codigoMedicamento: row.codigo_medicamento,
+    nombreComercial: row.nombre_comercial,
+    existencias: row.existencias,
+    fechaUltimaVenta: row.fecha_ultima_venta ?? null,
+    valorInmovilizado: row.valor_inmovilizado
+});
+
 const contar = (valor, total) => {
     const cantidad = Number(valor);
     if (!Number.isSafeInteger(cantidad) || cantidad < 0 || !Number.isSafeInteger(total + cantidad)) {

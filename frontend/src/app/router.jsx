@@ -34,6 +34,7 @@ import { BitacoraPage } from '../features/bitacora/pages/BitacoraPage.jsx';
 import { ReporteVentasPage } from '../features/reportes/pages/ReporteVentasPage.jsx';
 import { ReporteComprasPage } from '../features/reportes/pages/ReporteComprasPage.jsx';
 import { PerdidasPage } from '../features/reportes/pages/PerdidasPage.jsx';
+import { MedicamentosSinMovimientoPage } from '../features/reportes/pages/MedicamentosSinMovimientoPage.jsx';
 import { BitacoraDetailPage } from '../features/bitacora/pages/BitacoraDetailPage.jsx';
 import { AuthLayout } from '../layouts/AuthLayout.jsx';
 import { MainLayout } from '../layouts/MainLayout.jsx';
@@ -129,6 +130,7 @@ export const router = createBrowserRouter([
             element: <RoleRoute allowedRoles={[ROLES.ADMINISTRADOR, ROLES.REGENTE]} />,
             children: [
               { path: '/reportes/perdidas', element: <PerdidasPage /> },
+              { path: '/reportes/medicamentos-sin-movimiento', element: <MedicamentosSinMovimientoPage /> },
               {
                 path: '/proveedores',
                 element: <ProveedoresPage />

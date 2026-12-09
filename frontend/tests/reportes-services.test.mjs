@@ -15,7 +15,8 @@ const hooks = registerHooks({
   }
 });
 const { api } = await import('../src/api/api.js');
-const { getReporteVentas, getReporteCompras, getReportePerdidas } = await import('../src/features/reportes/services/reporte.service.js');
+const { getReporteVentas, getReporteCompras, getReportePerdidas,
+  getReporteMedicamentosSinMovimiento } = await import('../src/features/reportes/services/reporte.service.js');
 hooks.deregister();
 
 const servicios = [
@@ -23,6 +24,30 @@ const servicios = [
   ['compras', getReporteCompras, { mes: '9999-12', estadoOperacion: 'ANULADA', pagina: '2', limite: '7' }],
   ['perdidas', getReportePerdidas, { desde: '1000-01-01', hasta: '9999-12-31', motivo: 'DAÑO' }]
 ];
+
+test('CU51 service: período y paginación exactos, sin emitir GET para filtros inválidos', async t => {
+  const responseData = Object.freeze({ data: Object.freeze({ periodo: Object.freeze({
+    modalidad: 'PERIODO', desde: '2026-02-01', hasta: '2026-02-28', zonaHoraria: 'America/La_Paz'
+  }), detalle: Object.freeze([]) }), paginacion: Object.freeze({
+    pagina: 2, limite: 7, total: 0, totalPaginas: 0
+  }) });
+  const get = t.mock.method(api, 'get', async () => ({ data: responseData }));
+  const resultado = await getReporteMedicamentosSinMovimiento({
+    desde: '2026-02-01', hasta: '2026-02-28', pagina: '2', limite: '7'
+  });
+  assert.equal(resultado, responseData);
+  assert.equal(get.mock.callCount(), 1);
+  const [path, config] = get.mock.calls[0].arguments;
+  assert.equal(path, '/reportes/medicamentos-sin-movimiento');
+  assert.deepEqual(Object.fromEntries(config.params), {
+    desde: '2026-02-01', hasta: '2026-02-28', pagina: '2', limite: '7'
+  });
+  await assert.rejects(() => getReporteMedicamentosSinMovimiento(), /período/);
+  await assert.rejects(() => getReporteMedicamentosSinMovimiento({
+    desde: '2026-02-30', hasta: '2026-03-01'
+  }));
+  assert.equal(get.mock.callCount(), 1);
+});
 
 test('Transporte simulado: paths y params exactos, respuesta anidada intacta sin cálculos', async t => {
   for (const [tipo, servicio, filtros] of servicios) {

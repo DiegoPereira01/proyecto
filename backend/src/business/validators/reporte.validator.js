@@ -66,6 +66,20 @@ const filtrosPerdidas = {
 const ventasSchema = crearFiltrosSchema(filtrosVentas);
 const comprasSchema = crearFiltrosSchema(filtrosCompras);
 const perdidasSchema = crearFiltrosSchema(filtrosPerdidas);
+const medicamentosSinMovimientoSchema = z.object({
+    desde: fechaSchema,
+    hasta: fechaSchema,
+    ...paginacion
+}).strict().superRefine((data, contexto) => {
+    if (data.desde > data.hasta) {
+        contexto.addIssue({ code: 'custom', message: 'La fecha desde no puede ser posterior a hasta', path: ['hasta'] });
+    }
+}).transform(({ desde, hasta, ...filtros }) => ({
+    periodo: { modalidad: 'PERIODO', desde, hasta, zonaHoraria: ZONA_HORARIA_COMERCIAL },
+    desdeFechaHora: `${desde} 00:00:00`,
+    hastaFechaHora: `${hasta} 23:59:59.999999`,
+    ...filtros
+}));
 
 const granularidadSchema = z.enum(['DIA', 'MES', 'ANIO']);
 const formatoSchema = z.enum(['PDF', 'XLSX', 'CSV']);
@@ -118,6 +132,7 @@ export class reporteValidator {
     static validateVentas(data) { return ventasSchema.safeParse(data); }
     static validateCompras(data) { return comprasSchema.safeParse(data); }
     static validatePerdidas(data) { return perdidasSchema.safeParse(data); }
+    static validateMedicamentosSinMovimiento(data) { return medicamentosSinMovimientoSchema.safeParse(data); }
     static validateEstadisticasVentas(data) { return estadisticasVentasSchema.safeParse(data); }
     static validateEstadisticasCompras(data) { return estadisticasComprasSchema.safeParse(data); }
     static validateEstadisticasPerdidas(data) { return estadisticasPerdidasSchema.safeParse(data); }

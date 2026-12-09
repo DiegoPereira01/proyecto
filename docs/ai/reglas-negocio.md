@@ -1337,3 +1337,9 @@ max(0, stock mínimo - stock vendible)
 ```
 
 El stock vendible excluye las unidades vencidas y es cero para un medicamento inactivo. La sugerencia es informativa: el Regente puede modificar la cantidad pedida. No reserva ni altera existencias, y no reemplaza la validación del backend al registrar una recepción.
+
+## RN138. Medicamentos sin movimiento
+
+CU51 incluye medicamentos con al menos una existencia de saldo físico positivo, aunque el medicamento esté inactivo o la existencia vencida. Se agrupa por medicamento. Un medicamento queda fuera si existe una venta `CONFIRMADA` no anulada dentro del rango civil inclusivo indicado por `fecha_venta`, determinada mediante `Venta` y `DetalleVenta`; ventas pendientes y anuladas no cuentan. La última venta mostrada es la fecha máxima de ventas confirmadas no anuladas de todo el historial y es null si no existe.
+
+El valor inmovilizado es la suma, por cada existencia, de `cantidad_fisica × costo_unitario_promedio` vigente; se presenta redondeado a dos decimales. No representa valor de venta ni pérdida y no recalcula promedios históricos. CU51 es una consulta de solo lectura: no cambia existencias, costos ni movimientos, no materializa resultados en una tabla y utiliza paginación/snapshot para el listado.

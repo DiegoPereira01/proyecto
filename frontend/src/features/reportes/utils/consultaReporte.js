@@ -5,7 +5,8 @@ const CAMPOS_COMUNES = [...CAMPOS_TEMPORALES, 'pagina', 'limite'];
 const OPCIONES = {
   ventas: { campo: 'estadoOperacion', valores: ['CONFIRMADA', 'PENDIENTE', 'ANULADA'] },
   compras: { campo: 'estadoOperacion', valores: ['CONFIRMADA', 'ANULADA'] },
-  perdidas: { campo: 'motivo', valores: ['VENCIMIENTO', 'DAÑO'] }
+  perdidas: { campo: 'motivo', valores: ['VENCIMIENTO', 'DAÑO'] },
+  medicamentosSinMovimiento: { campo: null, valores: [] }
 };
 
 const enteroValido = (valor, maximo) => /^[1-9]\d{0,9}$/.test(valor) && Number(valor) <= maximo;
@@ -17,7 +18,7 @@ const analizarFiltros = (entrada, tipo, permitirSinPeriodo) => {
     return invalida('Los filtros deben ser un objeto de valores textuales.');
   }
   const opcion = OPCIONES[tipo];
-  const campos = [...CAMPOS_COMUNES, opcion.campo];
+  const campos = [...CAMPOS_COMUNES, ...(opcion.campo ? [opcion.campo] : [])];
   for (const [campo, valor] of Object.entries(entrada)) {
     if (!campos.includes(campo)) return invalida('La consulta contiene filtros no admitidos. Corrige la URL o limpia los filtros.');
     if (typeof valor !== 'string' || !valor || valor !== valor.trim()) return invalida('La consulta contiene filtros vacíos, no textuales o con espacios exteriores.');
@@ -25,10 +26,13 @@ const analizarFiltros = (entrada, tipo, permitirSinPeriodo) => {
   const filtros = { pagina: '1', limite: '25', ...entrada };
   if (!enteroValido(filtros.pagina, 2147483647)) return invalida('La página debe ser un entero positivo sin ceros iniciales, hasta 2147483647.');
   if (!enteroValido(filtros.limite, 100)) return invalida('El límite debe ser un entero entre 1 y 100, sin ceros iniciales.');
-  if (Object.hasOwn(filtros, opcion.campo) && !opcion.valores.includes(filtros[opcion.campo])) {
+  if (opcion.campo && Object.hasOwn(filtros, opcion.campo) && !opcion.valores.includes(filtros[opcion.campo])) {
     return invalida(`Selecciona un valor válido para ${opcion.campo}; para Todos omite el filtro.`);
   }
   const tiene = campo => Object.hasOwn(filtros, campo);
+  if (tipo === 'medicamentosSinMovimiento' && (tiene('dia') || tiene('mes'))) {
+    return invalida('Indica un rango de fechas desde/hasta.');
+  }
   const modalidades = Number(tiene('dia')) + Number(tiene('mes')) + Number(tiene('desde') || tiene('hasta'));
   if (modalidades === 0) {
     return permitirSinPeriodo
@@ -64,7 +68,7 @@ export const serializarConsultaReporte = (filtros, tipo) => {
   const consulta = analizarFiltros(filtros, tipo, false);
   if (!consulta.habilitada) throw new Error(consulta.error);
   const params = new URLSearchParams();
-  for (const campo of [...CAMPOS_COMUNES, OPCIONES[tipo].campo]) {
+  for (const campo of [...CAMPOS_COMUNES, ...(OPCIONES[tipo].campo ? [OPCIONES[tipo].campo] : [])]) {
     if (Object.hasOwn(consulta.filtros, campo)) params.set(campo, consulta.filtros[campo]);
   }
   return params.toString();
@@ -101,7 +105,9 @@ const validarIntervalos = params => {
 };
 
 const prepararOperacion = (entrada, tipo, exportacion) => {
-  if (!Object.hasOwn(OPCIONES, tipo)) throw new Error('Selecciona un reporte válido.');
+  if (!Object.hasOwn(OPCIONES, tipo) || tipo === 'medicamentosSinMovimiento') {
+    throw new Error('Selecciona un reporte válido.');
+  }
   const params = leerParametrosUnicos(entrada);
   const propios = [...CAMPOS_TEMPORALES, OPCIONES[tipo].campo];
   const adicionales = exportacion ? ['formato', 'presentacion', 'granularidad', 'grafico', 'metrica'] : ['granularidad'];

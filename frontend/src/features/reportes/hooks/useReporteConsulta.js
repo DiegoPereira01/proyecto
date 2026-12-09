@@ -7,7 +7,8 @@ const crearBorrador = filtros => ({ ...filtros, modalidad: filtros?.dia ? 'dia' 
 
 // Solo interacción URL/borrador de Reportes; no define resultados ni reglas de negocio.
 export const useReporteConsulta = (tipo, consultar, ampliada = false) => {
-  const sidebarItemKey = `reporte-${tipo}`;
+  const sidebarItemKey = tipo === 'medicamentosSinMovimiento'
+    ? 'reporte-sin-movimiento' : `reporte-${tipo}`;
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const query = params.toString();
@@ -48,8 +49,9 @@ export const useReporteConsulta = (tipo, consultar, ampliada = false) => {
   const buscar = () => {
     const nuevos = { pagina: '1', limite: aplicada.filtros?.limite || '25' };
     for (const campo of borrador.modalidad === 'periodo' ? ['desde', 'hasta'] : borrador.modalidad ? [borrador.modalidad] : []) nuevos[campo] = borrador[campo] || '';
-    const opcional = tipo === 'perdidas' ? 'motivo' : 'estadoOperacion';
-    if (borrador[opcional]) nuevos[opcional] = borrador[opcional];
+    const opcional = tipo === 'perdidas' ? 'motivo' :
+      ['ventas', 'compras'].includes(tipo) ? 'estadoOperacion' : null;
+    if (opcional && borrador[opcional]) nuevos[opcional] = borrador[opcional];
     const error = validarFiltrosReporte(nuevos, tipo);
     setErrorLocal(error);
     if (!error) cambiarConsulta(nuevos);

@@ -39,14 +39,15 @@ const recorrer = (stack, prefijo = '') => {
 };
 recorrer(app.router.stack);
 
-test('Los endpoints y siete rechazos HEAD explícitos coinciden con clasificador y matriz ampliada de pagos', async () => {
+test('Los endpoints y ocho rechazos HEAD explícitos coinciden con clasificador y matriz ampliada de pagos', async () => {
     const esperados = contratos.map(e => clave(e.metodo, e.ruta));
     const rechazosHead = ['HEAD /api/reportes/ventas/estadisticas', 'HEAD /api/reportes/compras/estadisticas',
         'HEAD /api/reportes/perdidas/estadisticas', 'HEAD /api/reportes/ventas/exportar',
-        'HEAD /api/reportes/compras/exportar', 'HEAD /api/reportes/perdidas/exportar', 'HEAD /api/inventario/movimientos/exportar'];
-    assert.equal(actuales.length, 78); assert.equal(new Set(actuales).size, 78);
+        'HEAD /api/reportes/compras/exportar', 'HEAD /api/reportes/perdidas/exportar',
+        'HEAD /api/reportes/medicamentos-sin-movimiento', 'HEAD /api/inventario/movimientos/exportar'];
+    assert.equal(actuales.length, 80); assert.equal(new Set(actuales).size, 80);
     assert.deepEqual(actuales.sort(), [...esperados, ...rechazosHead].sort());
-    assert.equal(contratos.filter(e => e.metodo === 'GET').length, 35);
+    assert.equal(contratos.filter(e => e.metodo === 'GET').length, 36);
     const documento = await readFile(new URL('../../docs/ai/bitacora-auditoria.md', import.meta.url), 'utf8');
     const matriz = [...documento.matchAll(/^\| (GET|POST|PATCH|DELETE) \| `([^`]+)` \|/gm)].map(([, metodo, ruta]) => clave(metodo, ruta));
     // La solicitud de Pagos prohíbe modificar documentación; su ampliación
@@ -61,6 +62,8 @@ test('Los endpoints y siete rechazos HEAD explícitos coinciden con clasificador
         assert.ok(documento.includes(`REPORTE_${nombre}_CONSULTAR`));
         assert.ok(documento.includes(`/api/reportes/${nombre.toLowerCase()}`));
     }
+    assert.ok(documento.includes('REPORTE_MEDICAMENTOS_SIN_MOVIMIENTO_CONSULTAR'));
+    assert.ok(documento.includes('/api/reportes/medicamentos-sin-movimiento'));
 });
 
 test('Fase 7: todos los endpoints clasifican caja/slash/HEAD sin conservar parámetros arbitrarios', () => {
